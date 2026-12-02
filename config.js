@@ -4,5 +4,5 @@
  *         "mock" 으로 두면 이 기기 안에서만 돌아가는 연습 모드가 돼요(리허설용).
  */
 window.FESTIVAL_CONFIG = {
-  apiUrl: "mock"
+  apiUrl: "https://script.google.com/macros/s/AKfycbymmOSXrcs2Z5yqTmOTfh5CLKB3l9bW-cEhKgvPV1G-ttI6S0G5JSn_SOMyr3MK1Pt6Jw/exec"
 };
