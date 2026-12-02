@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>경제 게임 부스</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header class="top">
+  <div class="row">
+    <div><h1>경제 게임 부스</h1><small>입장 시 <b id="startAmt">100,000원</b> 지갑 지급 · 게임은 한 번씩만 · 불린 돈만큼 상품을 받아 가세요</small></div>
+    <div class="who"><span class="pill" id="connPill">연결 확인 중</span><button class="gear" id="pinBtn">PIN 입력</button><button class="gear" id="openSet">운영자 설정</button></div>
+  </div>
+  <nav id="nav">
+    <a href="#entry" data-v="entry">입구</a>
+    <a href="#anchor" data-v="anchor">앵커 게임</a>
+    <a href="#stock" data-v="stock" class="soon">배율 주식 <span class="tag">준비 중</span></a>
+    <a href="#blackjack" data-v="blackjack" class="soon">블랙잭 <span class="tag">준비 중</span></a>
+    <a href="#invest" data-v="invest" class="soon">모의투자 <span class="tag">준비 중</span></a>
+    <a href="#settle" data-v="settle">최종 정산</a>
+    <a href="#admin" data-v="admin">관리</a>
+  </nav>
+</header>
+
+<main>
+  <div id="banner"></div>
+
+  <!-- 입구 -->
+  <section id="v-entry" class="hide">
+    <div class="grid">
+      <div class="card">
+        <div class="kicker">입구 · 지갑 발급</div>
+        <h2 class="big">참가 카드에 지갑을 만들어 주세요</h2>
+        <p class="lead">카드의 QR을 찍거나 번호를 입력하고, 참가자의 닉네임을 적으면 <b class="startTxt">100,000원</b>이 들어간 지갑이 만들어져요.</p>
+        <div class="field" style="margin-bottom:6px">참가 카드 번호</div>
+        <div class="cardin" data-card="entry"></div>
+        <label class="field">닉네임 (명예의 전당에 표시돼요)<input id="enNick" maxlength="12" placeholder="예: 2학년 3반 민지" autocomplete="off"></label>
+        <div id="enMsg"></div>
+        <div class="btns"><button class="btn red" id="enGo" disabled>지갑 발급</button></div>
+      </div>
+      <aside class="card side">
+        <h2>부스 전체 현황</h2>
+        <div class="stats" id="enStats"></div>
+        <button class="btn ghost sm" id="enRefresh" style="width:100%">새로고침</button>
+        <h3 style="font-size:20px;margin:18px 0 6px">이 기기에서 발급한 카드</h3>
+        <ul class="log" id="enLog"></ul>
+      </aside>
+    </div>
+  </section>
+
+  <!-- 앵커 게임 -->
+  <section id="v-anchor" class="hide">
+    <div class="grid">
+      <div class="card" id="board"></div>
+      <aside class="card side">
+        <h2>부스 기록</h2>
+        <p class="muted" style="margin:0">이 기기에서 진행한 판</p>
+        <div class="sum" id="sum"></div>
+        <ul class="log" id="log"></ul>
+      </aside>
+    </div>
+  </section>
+
+  <!-- 최종 정산 -->
+  <section id="v-settle" class="hide">
+    <div class="grid">
+      <div class="card">
+        <div class="kicker">출구 · 최종 정산</div>
+        <h2 class="big">얼마를 벌어 왔나요?</h2>
+        <p class="lead">카드를 찍으면 지갑 잔액과 수익률, 받을 상품이 나와요. 정산을 확정하면 그 카드로는 더 이상 게임을 할 수 없어요.</p>
+        <div class="field" style="margin-bottom:6px">참가 카드 번호</div>
+        <div class="cardin" data-card="settle"></div>
+        <div id="stBox"></div>
+        <h3 style="font-size:22px;margin:22px 0 8px">상품 기준</h3>
+        <ul class="tiers" id="stTiers"></ul>
+      </div>
+      <aside class="card side">
+        <h2>오늘의 순위</h2>
+        <div class="sum" id="stSum"></div>
+        <div class="btns" style="margin-bottom:10px">
+          <a class="btn sm" href="#hall" style="text-decoration:none;text-align:center">명예의 전당 화면</a>
+          <button class="btn ghost sm" id="stCopy">기록 복사</button>
+        </div>
+        <ol class="log" id="stList"></ol>
+      </aside>
+    </div>
+  </section>
+
+  <!-- 관리 -->
+  <section id="v-admin" class="hide">
+    <div class="grid">
+      <div class="card">
+        <div class="kicker">관리자 · 선생님용</div>
+        <h2 class="big">카드 조회와 수정</h2>
+        <p class="lead">관리자 PIN이 필요해요. 잘못 입력된 금액을 고치거나, 정산을 취소하거나, 부스 참여 기록을 지울 수 있어요. 모든 기록은 구글 시트에도 남아요.</p>
+        <div class="field" style="margin-bottom:6px">참가 카드 번호</div>
+        <div class="cardin" data-card="admin"></div>
+        <div id="adBox"></div>
+      </div>
+      <aside class="card side">
+        <h2>부스별 현황</h2>
+        <div id="adStats"></div>
+        <button class="btn ghost sm" id="adRefresh" style="width:100%">새로고침</button>
+      </aside>
+    </div>
+  </section>
+
+  <section id="v-soon" class="hide"><div class="card soonbox"><h2 class="big" id="soonT"></h2><p class="lead" style="margin:0 auto">다음 단계에서 만들 게임이에요.</p></div></section>
+</main>
+
+<!-- 명예의 전당 (외부 전시용) -->
+<section id="hall" class="hide" aria-live="polite">
+  <header>
+    <div><h1>명예의 전당</h1><div class="hsub" id="hSub"></div></div>
+    <div class="hstats" id="hStats"></div>
+  </header>
+  <div class="podium" id="hPod"></div>
+  <div class="hwrap" id="hWrap"><ol class="hlist" id="hList"></ol></div>
+  <div class="hfoot"><span>순위는 최종 금액 기준 · 같은 금액이면 먼저 정산한 사람이 위 · <span class="hconn" id="hConn"></span></span><span><button id="hFull">전체 화면</button> <a href="#settle">정산 화면으로</a></span></div>
+</section>
+
+<!-- PIN -->
+<dialog id="pinDlg"><form class="in" method="dialog" onsubmit="return false">
+  <h2 style="font-size:28px;margin-bottom:8px">운영자 PIN</h2>
+  <p class="muted" style="margin:0 0 12px">이 기기에서 한 번만 입력하면 돼요. 선생님께 받은 PIN을 입력하세요.</p>
+  <label class="field">PIN<input id="pinIn" type="password" inputmode="numeric" autocomplete="off"></label>
+  <div id="pinMsg"></div>
+  <div class="btns"><button type="button" class="btn red" id="pinOk">확인</button><button type="button" class="btn ghost" id="pinOut">PIN 지우기</button><button type="button" class="btn ghost" id="pinClose">닫기</button></div>
+</form></dialog>
+
+<!-- QR 스캐너 -->
+<dialog id="scanDlg"><div class="in">
+  <h2 style="font-size:26px;margin-bottom:10px">카드 QR 찍기</h2>
+  <div class="scan"><video id="scanVid" playsinline muted></video><i></i></div>
+  <p class="muted" id="scanMsg" style="text-align:center">카드의 QR을 노란 네모 안에 맞춰 주세요.</p>
+  <div class="btns"><button type="button" class="btn ghost" id="scanFlip">카메라 바꾸기</button><button type="button" class="btn" id="scanClose">닫기</button></div>
+</div></dialog>
+
+<!-- 설정 -->
+<dialog id="dlg"><form class="in" method="dialog" onsubmit="return false">
+  <div id="setAnchor">
+    <h2 style="font-size:28px;margin-bottom:12px">운영자 설정 · 앵커 게임</h2>
+    <p class="muted" style="margin-top:0">이 기기에만 저장돼요.</p>
+    <div class="two">
+      <label class="field">최소 베팅(원)<input id="sMin" inputmode="numeric"></label>
+      <label class="field">최대 베팅(원)<input id="sMax" inputmode="numeric"></label>
+    </div>
+    <label class="field">한 판 문제 수 (1~5)<input id="sRounds" type="number" min="1" max="5" inputmode="numeric"></label>
+    <label class="check"><input type="checkbox" id="sQty">수량 문제 섞기 (예: 김밥 1줄 × 3)</label>
+    <label class="check"><input type="checkbox" id="sBasket">장바구니 문제 섞기 (예: 빅맥 + 아메리카노 × 2)</label>
+    <label class="field">배당표 (한 줄에 하나: 평균 오차 % 이하, 배율)
+      <textarea id="sOdds" spellcheck="false" style="min-height:140px"></textarea></label>
+    <p class="muted" style="margin-top:-6px">마지막 줄보다 오차가 크면 0배(베팅금 몰수)예요.</p>
+    <label class="field">상품 목록 (한 줄에 하나: 이름, 가격, 설명)
+      <textarea id="sItems" spellcheck="false" style="min-height:240px"></textarea></label>
+  </div>
+  <div id="setSettle">
+    <h2 style="font-size:28px;margin-bottom:12px">운영자 설정 · 최종 정산</h2>
+    <p class="muted" style="margin-top:0">입장 금액은 구글 시트 코드(Code.gs)에서 정해요. 상품 기준은 이 기기에만 저장돼요.</p>
+    <label class="field">상품 기준 (한 줄에 하나: 최종 금액 이상, 상품명)
+      <textarea id="sTiers" spellcheck="false" style="min-height:150px"></textarea></label>
+  </div>
+  <div class="btns" style="margin-top:6px">
+    <button type="button" class="btn red" id="saveSet">저장</button>
+    <button type="button" class="btn ghost" id="defSet">기본값으로</button>
+    <button type="button" class="btn ghost" id="closeSet">닫기</button>
+  </div>
+  <p class="muted" id="setMsg" aria-live="polite"></p>
+</form></dialog>
+
+<script src="config.js"></script>
+<script src="js/anchor-items.js"></script>
+<script src="js/vendor/jsQR.js"></script>
+<script src="js/core.js"></script>
+<script src="js/mock.js"></script>
+<script src="js/entry.js"></script>
+<script src="js/anchor.js"></script>
+<script src="js/settle.js"></script>
+<script src="js/admin.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

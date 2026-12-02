@@ -1,0 +1,40 @@
+/* 화면 전환과 설정 창 */
+(() => {
+  const { $ } = F;
+  const SOON = { stock: '배율 주식', blackjack: '블랙잭', invest: '간이 모의투자' };
+  const VIEWS = ['entry', 'anchor', 'settle', 'admin', 'hall'];
+  F.current = null;
+
+  function route() {
+    const v = (location.hash || '#entry').slice(1);
+    const view = VIEWS.includes(v) || SOON[v] ? v : 'entry';
+    F.current = view;
+    document.body.classList.toggle('hallmode', view === 'hall');
+    $('#hall').classList.toggle('hide', view !== 'hall');
+    document.querySelectorAll('#nav a').forEach(a => a.toggleAttribute('aria-current', a.dataset.v === view));
+    ['entry', 'anchor', 'settle', 'admin'].forEach(k => $('#v-' + k).classList.toggle('hide', k !== view));
+    $('#v-soon').classList.toggle('hide', !SOON[view]);
+    if (SOON[view]) $('#soonT').textContent = SOON[view] + ' · 준비 중';
+    $('#openSet').classList.toggle('hide', !(view === 'anchor' || view === 'settle'));
+    if (view !== 'anchor') $('#banner').innerHTML = '';
+    if (F.views[view]) F.views[view].show();
+  }
+
+  /* 설정 창: 현재 화면(앵커 게임 / 최종 정산)의 설정만 보여 줌 */
+  const dlg = $('#dlg');
+  $('#openSet').onclick = () => {
+    const v = F.views[F.current]; if (!v || !v.settings) return;
+    $('#setAnchor').classList.toggle('hide', F.current !== 'anchor');
+    $('#setSettle').classList.toggle('hide', F.current !== 'settle');
+    v.settings.fill(false); $('#setMsg').textContent = ''; dlg.showModal();
+  };
+  $('#closeSet').onclick = () => dlg.close();
+  $('#saveSet').onclick = () => { $('#setMsg').textContent = F.views[F.current].settings.save(); };
+  $('#defSet').onclick = () => { F.views[F.current].settings.fill(true); $('#setMsg').textContent = '기본값을 불러왔어요. 저장을 눌러야 적용돼요.'; };
+
+  F.init();
+  Object.values(F.views).forEach(v => v.init && v.init());
+  if (F.isMock) document.querySelector('#pinDlg .muted').textContent = '연습 모드예요. 운영자 PIN은 1234, 관리자 PIN은 0000이에요.';
+  addEventListener('hashchange', route);
+  F.ping().then(route);
+})();

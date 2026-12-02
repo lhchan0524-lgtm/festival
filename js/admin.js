@@ -1,0 +1,55 @@
+/* 관리자: 카드 조회·잔액 조정·정산 취소·참여 기록 삭제 */
+(() => {
+  const { $, esc, won, sign, api, msg, state, BOOTH_NAMES } = F;
+  let card = null, curId = '';
+  const armed = {};
+  function confirmBtn(btn, label, fn) {
+    btn.onclick = () => {
+      if (!armed[btn.id]) { armed[btn.id] = 1; btn.textContent = '한 번 더 누르면 실행'; setTimeout(() => { armed[btn.id] = 0; btn.textContent = label }, 3000); return; }
+      armed[btn.id] = 0; btn.textContent = label; fn();
+    };
+  }
+  async function stats() {
+    const el = $('#adStats'); el.innerHTML = '<p class="muted"><span class="spinner"></span>불러오는 중…</p>';
+    const r = await api('stats');
+    if (!r.ok) { msg(el, 'err', r.msg); return; }
+    el.innerHTML = `<div class="stats"><div><small>발급</small><b>${r.issued}장</b></div><div><small>정산</small><b>${r.settled}명</b></div><div style="grid-column:1/-1"><small>게임 중인 돈 합계</small><b>${won(r.circulating)}원</b></div></div>
+      <table><thead><tr><th>부스</th><th>참여</th><th>손익</th></tr></thead><tbody>
+      ${Object.entries(r.booths).map(([b, s]) => `<tr><td>${esc(BOOTH_NAMES[b] || b)}${s.pending ? ` <span class="badc">(진행 중 ${s.pending})</span>` : ''}</td><td>${s.plays}</td><td class="${s.bet - s.pay >= 0 ? 'okc' : 'badc'}">${sign(s.bet - s.pay)}</td></tr>`).join('')}
+      </tbody></table><p class="muted">부스 손익: 받은 베팅금 − 돌려준 돈</p>`;
+  }
+  async function lookup(id) {
+    curId = id;
+    const box = $('#adBox');
+    if (state.role !== 'admin') { msg(box, 'err', '관리자 PIN으로 바꿔야 쓸 수 있어요. 위쪽 PIN 버튼을 눌러 관리자 PIN을 입력하세요.'); return; }
+    msg(box, 'wait', `${id}번 기록을 불러오는 중…`);
+    const r = await api('history', { id });
+    if (!r.ok) { msg(box, 'err', r.msg); return; }
+    const w = r.wallet;
+    box.innerHTML = `<div class="wal"><span><b>${esc(w.nickname)}</b> <span class="muted">${esc(w.id)}번 · ${w.settled ? `정산 완료 (최종 ${won(w.final)}원)` : '게임 중'}</span></span><span class="bal">${won(w.balance)}원</span></div>
+      <div id="adMsg"></div>
+      <h3 style="font-size:20px;margin:6px 0 8px">잔액 조정</h3>
+      <div class="two"><label class="field">금액 (빼려면 앞에 −)<input id="adAmt" inputmode="numeric" placeholder="예: 5000 또는 -5000"></label><label class="field">사유<input id="adMemo" maxlength="60" placeholder="예: 앵커 게임 입력 실수"></label></div>
+      <div class="btns" style="margin-bottom:16px"><button class="btn red" id="adAdj">조정하기</button>${w.settled ? '<button class="btn ghost" id="adUns">정산 취소</button>' : ''}</div>
+      <h3 style="font-size:20px;margin:6px 0 8px">부스 참여 기록</h3>
+      ${r.plays.length ? `<table><thead><tr><th>부스</th><th>상태</th><th>베팅</th><th>지급</th></tr></thead><tbody>${r.plays.map(p => `<tr><td>${esc(BOOTH_NAMES[p.booth] || p.booth)}</td><td>${esc(p.status)}</td><td>${won(p.bet)}</td><td>${p.pay == null ? '-' : won(p.pay)}</td></tr>`).join('')}</tbody></table>
+      <div class="cardin" style="margin-top:10px"><select id="adBooth">${[...new Set(r.plays.map(p => p.booth))].map(b => `<option value="${esc(b)}">${esc(BOOTH_NAMES[b] || b)}</option>`).join('')}</select><button class="btn ghost" id="adReset">이 부스 기록 지우기</button></div>
+      <p class="muted">기록을 지우면 그 부스를 다시 할 수 있어요. 진행 중이던 게임은 베팅금이 환불돼요.</p>` : '<p class="muted">아직 참여한 게임이 없어요.</p>'}
+      <h3 style="font-size:20px;margin:16px 0 8px">거래 내역</h3>
+      <div class="scroll"><table><thead><tr><th>시각</th><th>부스</th><th>종류</th><th>금액</th><th>잔액</th></tr></thead><tbody>
+      ${r.tx.map(t => `<tr><td>${F.fmtTime(t.t)}${t.memo ? `<br><span class="muted">${esc(t.memo)}</span>` : ''}</td><td>${esc(BOOTH_NAMES[t.booth] || t.booth)}</td><td>${esc(t.type)}</td><td>${sign(+t.amount)}</td><td>${won(t.after)}</td></tr>`).join('')}
+      </tbody></table></div>`;
+    $('#adAdj').onclick = async () => {
+      const raw = $('#adAmt').value.trim(), neg = /^[-−]/.test(raw), d = (neg ? -1 : 1) * F.digits(raw);
+      if (!d) { msg($('#adMsg'), 'err', '조정 금액을 입력해 주세요.'); return; }
+      const a = await api('adjust', { id: curId, delta: d, memo: $('#adMemo').value.trim() });
+      a.ok ? lookup(curId).then(() => msg($('#adMsg'), 'ok', `${sign(d)}원 조정 완료 · 잔액 ${won(a.balance)}원`)) : msg($('#adMsg'), 'err', a.msg);
+    };
+    if ($('#adUns')) confirmBtn($('#adUns'), '정산 취소', async () => { const a = await api('unsettle', { id: curId }); a.ok ? lookup(curId).then(() => msg($('#adMsg'), 'ok', '정산을 취소했어요. 명예의 전당에서도 빠져요.')) : msg($('#adMsg'), 'err', a.msg); });
+    if ($('#adReset')) confirmBtn($('#adReset'), '이 부스 기록 지우기', async () => { const a = await api('resetPlay', { id: curId, booth: $('#adBooth').value }); a.ok ? lookup(curId).then(() => msg($('#adMsg'), 'ok', `참여 기록을 지웠어요.${a.refund ? ` 베팅금 ${won(a.refund)}원 환불.` : ''}`)) : msg($('#adMsg'), 'err', a.msg); });
+  }
+  F.views.admin = {
+    init() { card = F.cardInput('admin', lookup, '조회'); $('#adRefresh').onclick = stats; },
+    show() { card.focus(); stats(); }
+  };
+})();

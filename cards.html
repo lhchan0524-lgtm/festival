@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>참가 카드 인쇄</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.5 "Noto Sans KR",system-ui,sans-serif;background:#fff6f0;color:#1a1110}
+.panel{max-width:900px;margin:0 auto;padding:24px 16px}
+h1{font-family:"Black Han Sans",sans-serif;font-weight:400;font-size:36px;margin:0 0 6px}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;margin:14px 0}
+label{display:flex;flex-direction:column;gap:4px;font-weight:600}
+input{font:inherit;border:2px solid #ecd9d1;border-radius:12px;padding:10px 12px;width:150px;background:#fff}
+button{font:inherit;font-weight:800;border:0;border-radius:12px;padding:12px 20px;min-height:48px;background:#ff3b1f;color:#fff;cursor:pointer}
+button.ghost{background:#fff;color:#1a1110;border:2px solid #ecd9d1}
+.muted{color:#6b5650;font-size:14px}
+.sheet{display:grid;grid-template-columns:repeat(2,90mm);gap:6mm;justify-content:center;padding:10mm 0}
+.c{width:90mm;height:58mm;border:1.5px dashed #c9ada4;border-radius:4mm;padding:4mm 5mm;display:grid;grid-template-columns:30mm 1fr;gap:4mm;background:#fff;break-inside:avoid;position:relative;overflow:hidden}
+.c::before{content:"";position:absolute;left:0;top:0;bottom:0;width:2.2mm;background:#ff3b1f}
+.c .qr svg{width:30mm;height:30mm;display:block}
+.c .qr small{display:block;text-align:center;font-size:7pt;color:#6b5650;margin-top:1mm}
+.c .t{font-family:"Black Han Sans",sans-serif;font-size:11pt;color:#d92a10;line-height:1.1}
+.c .n{font-family:"Black Han Sans",sans-serif;font-size:30pt;line-height:1;margin:1.5mm 0 2mm;letter-spacing:.5px}
+.c .f{font-size:8.5pt;border-bottom:1px solid #1a1110;padding-bottom:1mm;margin-bottom:2mm}
+.c .g{display:flex;gap:1.5mm;flex-wrap:wrap;font-size:7.5pt}
+.c .g span{border:1px solid #c9ada4;border-radius:1.5mm;padding:.5mm 1.5mm}
+.c .r{grid-column:1/-1;font-size:7pt;color:#6b5650;margin-top:-2mm}
+@media print{
+  @page{size:A4;margin:8mm}
+  body{background:#fff}
+  .panel{display:none}
+  .sheet{padding:0;gap:5mm 6mm}
+}
+</style>
+</head>
+<body>
+<div class="panel">
+  <h1>참가 카드 인쇄</h1>
+  <p class="muted">번호 범위를 정하고 인쇄하세요. A4 한 장에 8장씩 들어가요. 카드를 잘라 입구에서 나눠 주면, 입구 화면에서 이 카드에 지갑을 만들어요.</p>
+  <div class="row">
+    <label>시작 번호<input id="from" inputmode="numeric" value="1001"></label>
+    <label>장수<input id="count" inputmode="numeric" value="200"></label>
+    <label>카드 제목<input id="title" value="경제 게임 부스" style="width:220px"></label>
+    <button id="make" class="ghost">미리 보기</button>
+    <button id="print">인쇄</button>
+  </div>
+  <p class="muted" id="info"></p>
+</div>
+<div class="sheet" id="sheet"></div>
+<script src="js/vendor/qrcode.js"></script>
+<script>
+{
+  const $ = s => document.querySelector(s);
+  const esc = v => String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  function qrSvg(text) {
+    const q = qrcode(0, 'M'); q.addData(text); q.make();
+    return q.createSvgTag({ cellSize: 4, margin: 0, scalable: true });
+  }
+  function make() {
+    const from = Math.max(0, parseInt($('#from').value, 10) || 1001);
+    const count = Math.min(1000, Math.max(1, parseInt($('#count').value, 10) || 1));
+    const title = $('#title').value.trim() || '경제 게임 부스';
+    const out = [];
+    for (let i = 0; i < count; i++) {
+      const id = String(from + i);
+      out.push(`<div class="c"><div class="qr">${qrSvg(id)}<small>QR을 찍어 주세요</small></div>
+        <div><div class="t">${esc(title)}</div><div class="n">${id}</div><div class="f">닉네임</div>
+        <div class="g"><span>앵커</span><span>배율 주식</span><span>블랙잭</span><span>모의투자</span></div></div>
+        <div class="r">게임은 한 번씩만 · 카드를 잃어버리면 잔액을 찾을 수 없어요</div></div>`);
+    }
+    $('#sheet').innerHTML = out.join('');
+    $('#info').textContent = `${from}번 ~ ${from + count - 1}번 · ${count}장 · A4 약 ${Math.ceil(count / 8)}장`;
+  }
+  $('#make').onclick = make;
+  $('#print').onclick = () => { make(); window.print(); };
+  make();
+}
+</script>
+</body>
+</html>
