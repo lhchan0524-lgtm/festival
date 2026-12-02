@@ -176,3 +176,24 @@ body.hallmode .top,body.hallmode main{display:none}
 .stats small{color:var(--sub);font-size:13px}
 select{font:inherit;color:inherit;border:2px solid var(--line);background:var(--bg);border-radius:12px;padding:12px 14px;font-size:16px;min-height:48px}
 .hconn{font-size:14px;opacity:.75}
+
+/* ---- 블랙잭 ---- */
+.felt{background:radial-gradient(120% 90% at 50% 0%,#1d7a4a 0%,#0f5232 60%,#0a3b24 100%);color:#fff;border-radius:22px;padding:clamp(14px,2.4vw,24px);border:6px solid #6b3a1f;box-shadow:inset 0 0 0 2px rgba(255,255,255,.12),0 18px 30px -18px rgba(0,0,0,.5);margin-bottom:14px}
+.felt.idle{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:300px;margin:0}
+.felt .hand+.hand{margin-top:14px;padding-top:14px;border-top:1px dashed rgba(255,255,255,.3)}
+.felt .who{font-weight:800;margin-bottom:8px;font-size:17px}
+.felt .who b{background:rgba(0,0,0,.3);border-radius:8px;padding:2px 10px;margin-left:6px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.felt .fmsg{margin:12px 0 0;font-weight:800;font-size:19px;color:var(--hi);min-height:1.4em}
+.cards{display:flex;flex-wrap:wrap;gap:8px}
+.pc{width:clamp(60px,8.5vw,92px);aspect-ratio:5/7;background:#fff;color:#1a1110;border-radius:10px;box-shadow:0 4px 0 rgba(0,0,0,.18),0 10px 18px -8px rgba(0,0,0,.5);display:grid;grid-template-rows:auto 1fr auto;padding:5px 7px;font-weight:800;line-height:1;animation:dealin .35s ease-out both;animation-delay:calc(var(--i)*60ms)}
+.pc span{font-size:clamp(14px,1.8vw,19px)}
+.pc b{align-self:center;justify-self:center;font-size:clamp(26px,3.6vw,40px)}
+.pc .rot{transform:rotate(180deg);justify-self:end}
+.pc.red{color:#d21f0b}
+.pc.back{background:repeating-linear-gradient(45deg,#ff3b1f 0 8px,#d92a10 8px 16px);border:4px solid #fff}
+@keyframes dealin{from{transform:translateY(-14px) rotate(-4deg);opacity:0}}
+@media(prefers-reduced-motion:reduce){.pc{animation:none}}
+.decide p{margin:0 0 10px}
+.acts .btn{display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.15}
+.acts .btn small,.decide .btn small{display:block;font-size:12px;font-weight:600;opacity:.75;margin-top:2px}
+.decide .btn{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.15}

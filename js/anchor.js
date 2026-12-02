@@ -84,7 +84,7 @@
     if (!r.ok) { msg($('#anMsg'), 'err', r.msg); card.clear(); card.focus(); return; }
     const w = r.wallet;
     if (w.settled) { msg($('#anMsg'), 'err', `${w.id}번 ${w.nickname} 님은 이미 최종 정산을 마쳤어요.`); card.clear(); return; }
-    if (r.played.includes(BOOTH)) { msg($('#anMsg'), 'err', `${w.id}번 ${w.nickname} 님은 이미 앵커 게임에 참여했어요. 다른 게임을 즐겨 주세요!`); card.clear(); return; }
+    if (F.playsLeft(BOOTH, r.played) <= 0) { msg($('#anMsg'), 'err', `${w.id}번 ${w.nickname} 님은 이미 앵커 게임에 참여했어요. 다른 게임을 즐겨 주세요!`); card.clear(); return; }
     if (w.balance < cfg.min) { msg($('#anMsg'), 'err', `잔액이 ${won(w.balance)}원이라 최소 베팅(${won(cfg.min)}원)보다 적어요.`); card.clear(); return; }
     W = w; betScreen();
   }

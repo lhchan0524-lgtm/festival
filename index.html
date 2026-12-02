@@ -11,14 +11,14 @@
 <body>
 <header class="top">
   <div class="row">
-    <div><h1>경제 게임 부스</h1><small>입장 시 <b id="startAmt">100,000원</b> 지갑 지급 · 게임은 한 번씩만 · 불린 돈만큼 상품을 받아 가세요</small></div>
+    <div><h1>경제 게임 부스</h1><small>입장 시 <b id="startAmt">100,000원</b> 지갑 지급 · 게임으로 불린 돈만큼 상품을 받아 가세요</small></div>
     <div class="who"><span class="pill" id="connPill">연결 확인 중</span><button class="gear" id="pinBtn">PIN 입력</button><button class="gear" id="openSet">운영자 설정</button></div>
   </div>
   <nav id="nav">
     <a href="#entry" data-v="entry">입구</a>
     <a href="#anchor" data-v="anchor">앵커 게임</a>
     <a href="#stock" data-v="stock" class="soon">배율 주식 <span class="tag">준비 중</span></a>
-    <a href="#blackjack" data-v="blackjack" class="soon">블랙잭 <span class="tag">준비 중</span></a>
+    <a href="#blackjack" data-v="blackjack">블랙잭</a>
     <a href="#invest" data-v="invest" class="soon">모의투자 <span class="tag">준비 중</span></a>
     <a href="#settle" data-v="settle">최종 정산</a>
     <a href="#admin" data-v="admin">관리</a>
@@ -61,6 +61,19 @@
         <p class="muted" style="margin:0">이 기기에서 진행한 판</p>
         <div class="sum" id="sum"></div>
         <ul class="log" id="log"></ul>
+      </aside>
+    </div>
+  </section>
+
+  <!-- 블랙잭 -->
+  <section id="v-blackjack" class="hide">
+    <div class="grid">
+      <div class="card" id="bjBoard"></div>
+      <aside class="card side">
+        <h2>부스 기록</h2>
+        <p class="muted" style="margin:0">이 기기에서 진행한 판</p>
+        <div class="sum" id="bjSum"></div>
+        <ul class="log" id="bjLog"></ul>
       </aside>
     </div>
   </section>
@@ -178,6 +191,14 @@
     <label class="field">상품 목록 (한 줄에 하나: 이름, 가격, 설명)
       <textarea id="sItems" spellcheck="false" style="min-height:240px"></textarea></label>
   </div>
+  <div id="setBlackjack">
+    <h2 style="font-size:28px;margin-bottom:12px">운영자 설정 · 블랙잭</h2>
+    <p class="muted" style="margin-top:0">이 기기에만 저장돼요. 한 사람당 참여 횟수는 구글 시트 코드(Code.gs)의 PLAY_LIMITS에서 정해요.</p>
+    <div class="two">
+      <label class="field">최소 베팅(원)<input id="sBjMin" inputmode="numeric"></label>
+      <label class="field">최대 베팅(원)<input id="sBjMax" inputmode="numeric"></label>
+    </div>
+  </div>
   <div id="setSettle">
     <h2 style="font-size:28px;margin-bottom:12px">운영자 설정 · 최종 정산</h2>
     <p class="muted" style="margin-top:0">입장 금액은 구글 시트 코드(Code.gs)에서 정해요. 상품 기준은 이 기기에만 저장돼요.</p>
@@ -199,6 +220,7 @@
 <script src="js/mock.js"></script>
 <script src="js/entry.js"></script>
 <script src="js/anchor.js"></script>
+<script src="js/blackjack.js"></script>
 <script src="js/settle.js"></script>
 <script src="js/admin.js"></script>
 <script src="js/phone.js"></script>

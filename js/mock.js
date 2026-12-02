@@ -2,7 +2,7 @@
    구글 앱스 스크립트(Code.gs)와 같은 규칙으로 동작하지만, 데이터는 이 브라우저에만 저장돼요.
    연습용 PIN: 운영자 1234 · 관리자 0000 */
 window.MockServer = (() => {
-  const STAFF = '1234', ADMIN = '0000', START = 100000, BOOTHS = ['anchor', 'stock', 'blackjack', 'invest'];
+  const STAFF = '1234', ADMIN = '0000', START = 100000, BOOTHS = ['anchor', 'stock', 'blackjack', 'invest'], LIMITS = { anchor: 1, stock: 1, blackjack: 3, invest: 1 };
   const K = 'mock_db';
   const load = () => { try { return JSON.parse(localStorage.getItem(K)) || { wallets: [], plays: [], tx: [] } } catch (e) { return { wallets: [], plays: [], tx: [] } } };
   const save = db => { try { localStorage.setItem(K, JSON.stringify(db)) } catch (e) { } };
@@ -14,7 +14,7 @@ window.MockServer = (() => {
     const db = load(), now = Date.now();
     const tx = (id, booth, type, amount, after, memo, playId) => db.tx.push({ t: now, id, booth, type, amount, after, memo: memo || '', playId: playId || '' });
     const W = id => db.wallets.find(w => w.id === id);
-    if (action === 'ping') return { ok: true, start: START, booths: BOOTHS };
+    if (action === 'ping') return { ok: true, start: START, booths: BOOTHS, limits: LIMITS };
     if (action === 'hall') {
       const s = db.wallets.filter(w => w.settled).sort((a, b) => b.final - a.final || a.settledAt - b.settledAt);
       return { ok: true, start: START, issued: db.wallets.length, settledCount: s.length, avgFinal: s.length ? s.reduce((x, w) => x + w.final, 0) / s.length : null, list: s.slice(0, 100).map(w => ({ nickname: w.nickname, final: w.final, t: w.settledAt })) };
@@ -47,11 +47,19 @@ window.MockServer = (() => {
         if (!(amt > 0)) return err('BAD_AMOUNT', '베팅 금액을 확인해 주세요.');
         if (!w) return err('NO_WALLET', id + '번 지갑이 없어요.');
         if (w.settled) return err('SETTLED', '이미 최종 정산을 마친 카드예요.');
-        if (db.plays.some(x => x.id === id && x.booth === p.booth)) return err('ALREADY_PLAYED', '이미 이 게임에 참여한 카드예요.');
+        const mine = db.plays.filter(x => x.id === id && x.booth === p.booth), lim = LIMITS[p.booth] || 1;
+        if (mine.some(x => x.status === '진행중')) return err('PENDING_PLAY', '이 카드로 진행 중인 게임이 아직 끝나지 않았어요.');
+        if (mine.length >= lim) return err('ALREADY_PLAYED', lim === 1 ? '이미 이 게임에 참여한 카드예요.' : '이 게임은 ' + lim + '번까지 참여할 수 있어요. 이미 다 참여했어요.');
         if (amt > w.balance) return err('NO_MONEY', '잔액이 부족해요. 현재 잔액: ' + w.balance.toLocaleString() + '원', { balance: w.balance });
         w.balance -= amt; const playId = p.booth + '-' + id + '-' + now;
         db.plays.push({ id, booth: p.booth, status: '진행중', bet: amt, pay: null, playId }); tx(id, p.booth, '베팅', -amt, w.balance, '', playId);
         r = { ok: true, balance: w.balance, playId, nickname: w.nickname }; break;
+      }
+      case 'raise': {
+        const pl = db.plays.find(x => x.id === id && x.playId === p.playId); if (!pl || pl.status !== '진행중') return err('NO_PLAY', '진행 중인 게임을 찾을 수 없어요.');
+        const w = W(id), amt = Math.round(+p.amount); if (!(amt > 0)) return err('BAD_AMOUNT', '금액을 확인해 주세요.');
+        if (amt > w.balance) return err('NO_MONEY', '잔액이 부족해요. 현재 잔액: ' + w.balance.toLocaleString() + '원', { balance: w.balance });
+        w.balance -= amt; pl.bet += amt; tx(id, pl.booth, '추가베팅', -amt, w.balance, p.memo, p.playId); r = { ok: true, balance: w.balance, totalBet: pl.bet }; break;
       }
       case 'payout': {
         const pl = db.plays.find(x => x.id === id && x.playId === p.playId); if (!pl) return err('NO_PLAY', '진행 중인 게임을 찾을 수 없어요.');

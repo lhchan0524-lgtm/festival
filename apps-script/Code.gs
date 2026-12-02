@@ -5,6 +5,7 @@
  *    STAFF_PIN  : 부스 운영 학생들이 기기에서 한 번 입력하는 PIN
  *    ADMIN_PIN  : 선생님(관리자)용 PIN. 잔액 조정·정산 취소에 사용
  *    START_AMOUNT : 입장 시 지급 금액
+ *    (PLAY_LIMITS 에서 게임별 참여 횟수도 바꿀 수 있어요)
  * 2) 배포 → 새 배포 → 유형: 웹 앱 → 실행: 나, 액세스: 모든 사용자 → 배포
  * 3) 나온 웹 앱 URL을 사이트의 config.js 에 넣으면 끝입니다.
  *
@@ -14,6 +15,8 @@
 const STAFF_PIN = 'CHANGE_ME';
 const ADMIN_PIN = 'CHANGE_ME_ADMIN';
 const START_AMOUNT = 100000;
+/* 게임별로 한 사람이 참여할 수 있는 횟수 */
+const PLAY_LIMITS = { anchor: 1, stock: 1, blackjack: 3, invest: 1 };
 
 const SHEETS = {
   wallets: ['번호', '닉네임', '잔액', '발급시각', '정산여부', '정산시각', '최종금액'],
@@ -43,7 +46,7 @@ function run_(action, p) {
 
     const role = roleOf_(p.pin);
     if (!role) return out_({ ok: false, code: 'BAD_PIN', msg: 'PIN이 맞지 않아요.' });
-    const staff = { auth: () => ({ ok: true, role: role }), wallet: wallet_, issue: issue_, bet: bet_, payout: payout_, settle: settle_, stats: stats_, push: push_, pull: pull_ };
+    const staff = { auth: () => ({ ok: true, role: role }), wallet: wallet_, issue: issue_, bet: bet_, payout: payout_, settle: settle_, stats: stats_, push: push_, pull: pull_, raise: raise_ };
     const admin = { history: history_, adjust: adjust_, unsettle: unsettle_, resetPlay: resetPlay_ };
     if (staff[action]) return out_(withLock_(action, () => staff[action](p, role)));
     if (admin[action]) {
@@ -125,7 +128,7 @@ function money_(v) {
 }
 
 /* ---------------- 공개 요청 ---------------- */
-function ping_() { return { ok: true, start: START_AMOUNT, booths: BOOTHS }; }
+function ping_() { return { ok: true, start: START_AMOUNT, booths: BOOTHS, limits: PLAY_LIMITS }; }
 
 function hall_(p) {
   const all = rows_('wallets').map(walletObj_);
@@ -164,7 +167,10 @@ function bet_(p) {
   const f = findWallet_(id);
   if (!f) return err_('NO_WALLET', id + '번 지갑이 없어요.');
   if (f.w.settled) return err_('SETTLED', '이미 최종 정산을 마친 카드예요.');
-  if (playsOf_(id).some(x => x.booth === booth)) return err_('ALREADY_PLAYED', '이미 이 게임에 참여한 카드예요.');
+  const mine = playsOf_(id).filter(x => x.booth === booth);
+  const limit = PLAY_LIMITS[booth] || 1;
+  if (mine.some(x => x.status === '진행중')) return err_('PENDING_PLAY', '이 카드로 진행 중인 게임이 아직 끝나지 않았어요.');
+  if (mine.length >= limit) return err_('ALREADY_PLAYED', limit === 1 ? '이미 이 게임에 참여한 카드예요.' : '이 게임은 ' + limit + '번까지 참여할 수 있어요. 이미 다 참여했어요.');
   if (amount > f.w.balance) return err_('NO_MONEY', '잔액이 부족해요. 현재 잔액: ' + f.w.balance.toLocaleString() + '원', { balance: f.w.balance });
   const after = f.w.balance - amount;
   const playId = booth + '-' + id + '-' + Date.now();
@@ -274,4 +280,20 @@ function pull_(p) {
   cache.remove(key);
   const o = JSON.parse(v);
   return { ok: true, id: o.id, t: o.t };
+}
+
+/* ---------------- 추가 베팅 (블랙잭 추가 투자·보험 가입) ---------------- */
+function raise_(p) {
+  const id = normId_(p.id), playId = String(p.playId || '');
+  const amount = money_(p.amount);
+  if (amount <= 0) return err_('BAD_AMOUNT', '금액을 확인해 주세요.');
+  const play = playsOf_(id).filter(x => x.playId === playId)[0];
+  if (!play || play.status !== '진행중') return err_('NO_PLAY', '진행 중인 게임을 찾을 수 없어요.');
+  const f = findWallet_(id);
+  if (amount > f.w.balance) return err_('NO_MONEY', '잔액이 부족해요. 현재 잔액: ' + f.w.balance.toLocaleString() + '원', { balance: f.w.balance });
+  const after = f.w.balance - amount;
+  setBalance_(f.row, after);
+  sheet_('plays').getRange(play.row, 4).setValue(play.bet + amount);
+  addTx_(id, play.booth, '추가베팅', -amount, after, String(p.memo || '').slice(0, 100), playId);
+  return { ok: true, balance: after, totalBet: play.bet + amount };
 }

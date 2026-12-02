@@ -13,7 +13,9 @@ window.F = (() => {
   const cfg = window.FESTIVAL_CONFIG || {};
   const apiUrl = String(cfg.apiUrl || '').trim();
   const isMock = apiUrl === 'mock';
-  const state = { start: 100000, role: store.get('fest_role', null) };
+  const state = { start: 100000, role: store.get('fest_role', null), limits: { anchor: 1, stock: 1, blackjack: 3, invest: 1 } };
+  /* 이 카드가 이 게임을 몇 번 더 할 수 있는지 (wallet 응답의 played 목록 기준) */
+  const playsLeft = (booth, played) => (state.limits[booth] || 1) - (played || []).filter(b => b === booth).length;
 
   /* ---------- PIN ---------- */
   const getPin = () => store.get('fest_pin', '');
@@ -67,7 +69,7 @@ window.F = (() => {
     const p = $('#connPill');
     const r = await rawApi('ping', {});
     if (r.ok) {
-      state.start = r.start;
+      state.start = r.start; if (r.limits) state.limits = r.limits;
       document.querySelectorAll('#startAmt,.startTxt').forEach(e => e.textContent = won(r.start) + '원');
       p.textContent = isMock ? '연습 모드 (이 기기에만 저장)' : '서버 연결됨';
       p.classList.toggle('warn', isMock);
@@ -176,5 +178,5 @@ window.F = (() => {
     paintPin();
   }
 
-  return { $, esc, won, digits, sign, store, api, rawApi, ping, askPin, getPin, state, isMock, cardInput, scan, msg, fmtTime, BOOTH_NAMES, STATION_NAMES, stationLabel, padNo, init, views: {} };
+  return { $, esc, won, digits, sign, store, api, rawApi, ping, askPin, getPin, state, isMock, cardInput, scan, msg, fmtTime, BOOTH_NAMES, STATION_NAMES, stationLabel, padNo, playsLeft, init, views: {} };
 })();
