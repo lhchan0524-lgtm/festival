@@ -48,8 +48,33 @@
     if ($('#adUns')) confirmBtn($('#adUns'), '정산 취소', async () => { const a = await api('unsettle', { id: curId }); a.ok ? lookup(curId).then(() => msg($('#adMsg'), 'ok', '정산을 취소했어요. 명예의 전당에서도 빠져요.')) : msg($('#adMsg'), 'err', a.msg); });
     if ($('#adReset')) confirmBtn($('#adReset'), '이 부스 기록 지우기', async () => { const a = await api('resetPlay', { id: curId, booth: $('#adBooth').value }); a.ok ? lookup(curId).then(() => msg($('#adMsg'), 'ok', `참여 기록을 지웠어요.${a.refund ? ` 베팅금 ${won(a.refund)}원 환불.` : ''}`)) : msg($('#adMsg'), 'err', a.msg); });
   }
+  /* ---------- 모의투자 결과 공개 ---------- */
+  async function investPanel(note) {
+    const el = $('#adInvest'), P = F.investProducts || [];
+    const r = await F.rawApi('investBoard', {});
+    if (!r.ok) { msg(el, 'err', r.msg); return; }
+    const R = r.returns || {};
+    el.innerHTML = `<p class="muted" style="margin-top:0">참여 ${r.count}명 · ${r.revealed ? '<b class="okc">공개됨</b>' : '발표 전'}</p>
+      <p class="muted">축제가 끝나면 상품별 수익률(%)을 입력하고 공개하세요. 내린 상품은 앞에 −를 붙여요.</p>
+      ${P.map(p => `<label class="field">${esc(p.name)}<input data-ret="${esc(p.key)}" inputmode="decimal" value="${R[p.key] != null ? esc(R[p.key]) : ''}" placeholder="예: 15 또는 -10"></label>`).join('')}
+      <div id="adIvMsg">${note ? `<p class="okbox">${esc(note)}</p>` : ''}</div>
+      <div class="btns"><button class="btn red sm" id="adIvShow">결과 공개</button>${r.revealed ? '<button class="btn ghost sm" id="adIvHide">공개 취소</button>' : ''}</div>
+      <p style="margin:10px 0"><a href="#reveal">결과 발표 화면 열기</a></p>
+      <button class="btn ghost sm" id="adIvReset" style="width:100%">투자 기록 모두 지우기</button>`;
+    const need = () => { if (state.role !== 'admin') { msg($('#adIvMsg'), 'err', '관리자 PIN이 필요해요.'); return false; } return true; };
+    confirmBtn($('#adIvShow'), '결과 공개', async () => {
+      if (!need()) return;
+      const ret = {}; let bad = false;
+      document.querySelectorAll('[data-ret]').forEach(i => { const v = i.value.trim().replace('−', '-'); if (v === '' || isNaN(+v)) bad = true; ret[i.dataset.ret] = +v; });
+      if (bad) { msg($('#adIvMsg'), 'err', '모든 상품의 수익률을 숫자로 입력해 주세요.'); return; }
+      const x = await api('investReveal', { returns: ret }); x.ok ? investPanel('결과를 공개했어요. 발표 화면에 순위가 나와요.') : msg($('#adIvMsg'), 'err', x.msg);
+    });
+    if ($('#adIvHide')) $('#adIvHide').onclick = async () => { if (!need()) return; const x = await api('investHide'); x.ok ? investPanel('공개를 취소했어요.') : msg($('#adIvMsg'), 'err', x.msg); };
+    confirmBtn($('#adIvReset'), '투자 기록 모두 지우기', async () => { if (!need()) return; const x = await api('investReset'); x.ok ? investPanel('투자 기록을 모두 지웠어요.') : msg($('#adIvMsg'), 'err', x.msg); });
+  }
+
   F.views.admin = {
     init() { card = F.cardInput('admin', lookup, '조회'); $('#adRefresh').onclick = stats; },
-    show() { card.focus(); stats(); }
+    show() { card.focus(); stats(); investPanel(); }
   };
 })();

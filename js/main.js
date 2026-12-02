@@ -1,18 +1,19 @@
 /* 화면 전환과 설정 창 */
 (() => {
   const { $ } = F;
-  const SOON = { stock: '배율 주식', invest: '간이 모의투자' };
-  const VIEWS = ['entry', 'anchor', 'blackjack', 'settle', 'admin', 'phone', 'hall'];
+  const SOON = { stock: '배율 주식' };
+  const VIEWS = ['entry', 'anchor', 'blackjack', 'invest', 'settle', 'admin', 'phone', 'hall', 'reveal'];
   F.current = null;
 
   function route() {
     const v = (location.hash || '#entry').slice(1);
     const view = VIEWS.includes(v) || SOON[v] ? v : 'entry';
     F.current = view;
-    document.body.classList.toggle('hallmode', view === 'hall');
+    document.body.classList.toggle('hallmode', view === 'hall' || view === 'reveal');
     $('#hall').classList.toggle('hide', view !== 'hall');
+    $('#reveal').classList.toggle('hide', view !== 'reveal');
     document.querySelectorAll('#nav a').forEach(a => a.toggleAttribute('aria-current', a.dataset.v === view));
-    ['entry', 'anchor', 'blackjack', 'settle', 'admin', 'phone'].forEach(k => $('#v-' + k).classList.toggle('hide', k !== view));
+    ['entry', 'anchor', 'blackjack', 'invest', 'settle', 'admin', 'phone'].forEach(k => $('#v-' + k).classList.toggle('hide', k !== view));
     $('#v-soon').classList.toggle('hide', !SOON[view]);
     if (SOON[view]) $('#soonT').textContent = SOON[view] + ' · 준비 중';
     $('#openSet').classList.toggle('hide', !(F.views[view] && F.views[view].settings));

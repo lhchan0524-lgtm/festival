@@ -19,7 +19,7 @@
     <a href="#anchor" data-v="anchor">앵커 게임</a>
     <a href="#stock" data-v="stock" class="soon">배율 주식 <span class="tag">준비 중</span></a>
     <a href="#blackjack" data-v="blackjack">블랙잭</a>
-    <a href="#invest" data-v="invest" class="soon">모의투자 <span class="tag">준비 중</span></a>
+    <a href="#invest" data-v="invest">모의투자</a>
     <a href="#settle" data-v="settle">최종 정산</a>
     <a href="#admin" data-v="admin">관리</a>
     <a href="#phone" data-v="phone">휴대폰 스캐너</a>
@@ -78,6 +78,20 @@
     </div>
   </section>
 
+  <!-- 간이 모의투자 -->
+  <section id="v-invest" class="hide">
+    <div class="grid">
+      <div class="card" id="ivBoard"></div>
+      <aside class="card side">
+        <h2>모의투자 현황</h2>
+        <div class="sum" id="ivSum"></div>
+        <a class="btn sm" href="#reveal" style="text-decoration:none;text-align:center;display:block;margin-bottom:10px">결과 발표 화면</a>
+        <h3 style="font-size:20px;margin:12px 0 6px">이 기기에서 받은 투자</h3>
+        <ul class="log" id="ivLog"></ul>
+      </aside>
+    </div>
+  </section>
+
   <!-- 최종 정산 -->
   <section id="v-settle" class="hide">
     <div class="grid">
@@ -118,6 +132,8 @@
         <h2>부스별 현황</h2>
         <div id="adStats"></div>
         <button class="btn ghost sm" id="adRefresh" style="width:100%">새로고침</button>
+        <h2 style="margin-top:24px">모의투자 결과</h2>
+        <div id="adInvest"></div>
       </aside>
     </div>
   </section>
@@ -145,7 +161,7 @@
 </main>
 
 <!-- 명예의 전당 (외부 전시용) -->
-<section id="hall" class="hide" aria-live="polite">
+<section id="hall" class="bscreen hide" aria-live="polite">
   <header>
     <div><h1>명예의 전당</h1><div class="hsub" id="hSub"></div></div>
     <div class="hstats" id="hStats"></div>
@@ -153,6 +169,17 @@
   <div class="podium" id="hPod"></div>
   <div class="hwrap" id="hWrap"><ol class="hlist" id="hList"></ol></div>
   <div class="hfoot"><span>순위는 최종 금액 기준 · 같은 금액이면 먼저 정산한 사람이 위 · <span class="hconn" id="hConn"></span></span><span><button id="hFull">전체 화면</button> <a href="#settle">정산 화면으로</a></span></div>
+</section>
+
+<!-- 모의투자 결과 발표 (외부 전시용) -->
+<section id="reveal" class="bscreen hide" aria-live="polite">
+  <header>
+    <div><h1 id="rvTitle">모의투자 결과 발표</h1><div class="hsub" id="rvSub"></div></div>
+  </header>
+  <div id="rvMain"></div>
+  <div class="podium" id="rvPod"></div>
+  <div class="hwrap"><ol class="hlist" id="rvList"></ol></div>
+  <div class="hfoot"><span>순위는 수익률 기준 · 같으면 먼저 투자한 사람이 위 · <span class="hconn" id="rvConn"></span></span><span><button id="rvFull">전체 화면</button> <a href="#invest">모의투자 화면으로</a></span></div>
 </section>
 
 <!-- PIN -->
@@ -221,6 +248,8 @@
 <script src="js/entry.js"></script>
 <script src="js/anchor.js"></script>
 <script src="js/blackjack.js"></script>
+<script src="js/invest-scenario.js"></script>
+<script src="js/invest.js"></script>
 <script src="js/settle.js"></script>
 <script src="js/admin.js"></script>
 <script src="js/phone.js"></script>

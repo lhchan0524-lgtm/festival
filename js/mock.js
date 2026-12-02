@@ -4,7 +4,9 @@
 window.MockServer = (() => {
   const STAFF = '1234', ADMIN = '0000', START = 100000, BOOTHS = ['anchor', 'stock', 'blackjack', 'invest'], LIMITS = { anchor: 1, stock: 1, blackjack: 3, invest: 1 };
   const K = 'mock_db';
-  const load = () => { try { return JSON.parse(localStorage.getItem(K)) || { wallets: [], plays: [], tx: [] } } catch (e) { return { wallets: [], plays: [], tx: [] } } };
+  const blank = () => ({ wallets: [], plays: [], tx: [], invest: [], inv: { revealed: false, returns: null } });
+  const load = () => { try { return Object.assign(blank(), JSON.parse(localStorage.getItem(K)) || {}) } catch (e) { return blank() } };
+  const BUDGET = 1000000, STEP = 100000;
   const save = db => { try { localStorage.setItem(K, JSON.stringify(db)) } catch (e) { } };
   const err = (code, msg, extra) => Object.assign({ ok: false, code, msg }, extra || {});
   const norm = id => String(id == null ? '' : id).trim().replace(/[^0-9A-Za-z-]/g, '');
@@ -19,9 +21,18 @@ window.MockServer = (() => {
       const s = db.wallets.filter(w => w.settled).sort((a, b) => b.final - a.final || a.settledAt - b.settledAt);
       return { ok: true, start: START, issued: db.wallets.length, settledCount: s.length, avgFinal: s.length ? s.reduce((x, w) => x + w.final, 0) / s.length : null, list: s.slice(0, 100).map(w => ({ nickname: w.nickname, final: w.final, t: w.settledAt })) };
     }
+    if (action === 'investBoard') {
+      const pop = {}; db.invest.forEach(r => { for (const k in r.alloc) pop[k] = (pop[k] || 0) + r.alloc[k]; });
+      const out = { ok: true, count: db.invest.length, budget: BUDGET, popular: pop, revealed: db.inv.revealed };
+      if (!db.inv.revealed || !db.inv.returns) return out;
+      const R = db.inv.returns;
+      out.returns = R;
+      out.list = db.invest.map(r => { let v = 0; for (const k in r.alloc) v += r.alloc[k] * (1 + (+R[k] || 0) / 100); return { nickname: r.nickname, value: Math.round(v), ret: (v - BUDGET) / BUDGET * 100, t: r.t, alloc: r.alloc }; }).sort((a, b) => b.value - a.value || a.t - b.t);
+      return out;
+    }
     const role = p.pin === ADMIN ? 'admin' : p.pin === STAFF ? 'staff' : null;
     if (!role) return err('BAD_PIN', 'PIN이 맞지 않아요.');
-    if (['history', 'adjust', 'unsettle', 'resetPlay'].includes(action) && role !== 'admin') return err('ADMIN_ONLY', '관리자 PIN이 필요해요.');
+    if (['history', 'adjust', 'unsettle', 'resetPlay', 'investReveal', 'investHide', 'investReset'].includes(action) && role !== 'admin') return err('ADMIN_ONLY', '관리자 PIN이 필요해요.');
     const id = norm(p.id);
     let r;
     switch (action) {
@@ -100,6 +111,25 @@ window.MockServer = (() => {
         db.plays = db.plays.filter(x => !(x.id === id && x.booth === p.booth)); w.balance += refund; tx(id, p.booth, '참여기록삭제', refund, w.balance, '');
         r = { ok: true, refund, balance: w.balance }; break;
       }
+      case 'investGet': {
+        const w = W(id); if (!w) return err('NO_WALLET', id + '번 지갑이 없어요. 입구에서 먼저 발급받아야 해요.');
+        const v = db.invest.find(x => x.id === id); return { ok: true, nickname: w.nickname, vote: v ? { alloc: v.alloc, t: v.t } : null, revealed: db.inv.revealed };
+      }
+      case 'invest': {
+        const w = W(id); if (!w) return err('NO_WALLET', id + '번 지갑이 없어요.');
+        if (db.inv.revealed) return err('CLOSED', '결과가 이미 공개돼서 투자를 받을 수 없어요.');
+        if (db.invest.some(x => x.id === id)) return err('ALREADY_PLAYED', '이미 모의투자에 참여한 카드예요.');
+        const a = p.alloc || {}, clean = {}; let sum = 0;
+        for (const k in a) { const v = Math.round(+a[k]); if (!(v >= 0) || v % STEP) return err('BAD_ALLOC', '투자 금액이 올바르지 않아요.'); if (v) clean[k] = v; sum += v; }
+        if (sum !== BUDGET) return err('BAD_ALLOC', '투자금 1,000,000원을 모두 나눠 담아야 해요.');
+        db.invest.push({ id, nickname: w.nickname, alloc: clean, t: now }); r = { ok: true }; break;
+      }
+      case 'investReveal': {
+        const R = p.returns || {}; for (const k in R) { const v = +R[k]; if (!isFinite(v) || v < -100 || v > 1000) return err('BAD', '수익률은 -100% ~ 1000% 사이로 입력해 주세요.'); }
+        db.inv = { revealed: true, returns: R }; r = { ok: true }; break;
+      }
+      case 'investHide': db.inv.revealed = false; r = { ok: true }; break;
+      case 'investReset': db.invest = []; db.inv = { revealed: false, returns: null }; r = { ok: true }; break;
       default: return err('UNKNOWN', '알 수 없는 요청이에요: ' + action);
     }
     save(db); return r;

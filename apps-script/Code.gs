@@ -21,8 +21,10 @@ const PLAY_LIMITS = { anchor: 1, stock: 1, blackjack: 3, invest: 1 };
 const SHEETS = {
   wallets: ['번호', '닉네임', '잔액', '발급시각', '정산여부', '정산시각', '최종금액'],
   tx: ['시각', '번호', '부스', '종류', '금액', '거래후잔액', '메모', '게임ID'],
-  plays: ['번호', '부스', '상태', '베팅', '지급', '시작시각', '종료시각', '게임ID']
+  plays: ['번호', '부스', '상태', '베팅', '지급', '시작시각', '종료시각', '게임ID'],
+  invest: ['번호', '닉네임', '배분', '시각']
 };
+const INVEST_BUDGET = 1000000, INVEST_STEP = 100000; // 모의투자 가상 투자금과 단위
 const BOOTHS = ['anchor', 'stock', 'blackjack', 'invest'];
 
 /* ---------------- 진입점 ---------------- */
@@ -41,13 +43,13 @@ function run_(action, p) {
   try {
     if (STAFF_PIN === 'CHANGE_ME' || ADMIN_PIN === 'CHANGE_ME_ADMIN')
       return out_({ ok: false, code: 'NOT_CONFIGURED', msg: 'Code.gs 맨 위의 PIN을 먼저 바꿔 주세요.' });
-    const open = { ping: ping_, hall: hall_ };
+    const open = { ping: ping_, hall: hall_, investBoard: investBoard_ };
     if (open[action]) return out_(open[action](p));
 
     const role = roleOf_(p.pin);
     if (!role) return out_({ ok: false, code: 'BAD_PIN', msg: 'PIN이 맞지 않아요.' });
-    const staff = { auth: () => ({ ok: true, role: role }), wallet: wallet_, issue: issue_, bet: bet_, payout: payout_, settle: settle_, stats: stats_, push: push_, pull: pull_, raise: raise_ };
-    const admin = { history: history_, adjust: adjust_, unsettle: unsettle_, resetPlay: resetPlay_ };
+    const staff = { auth: () => ({ ok: true, role: role }), wallet: wallet_, issue: issue_, bet: bet_, payout: payout_, settle: settle_, stats: stats_, push: push_, pull: pull_, raise: raise_, investGet: investGet_, invest: invest_ };
+    const admin = { history: history_, adjust: adjust_, unsettle: unsettle_, resetPlay: resetPlay_, investReveal: investReveal_, investHide: investHide_, investReset: investReset_ };
     if (staff[action]) return out_(withLock_(action, () => staff[action](p, role)));
     if (admin[action]) {
       if (role !== 'admin') return out_({ ok: false, code: 'ADMIN_ONLY', msg: '관리자 PIN이 필요해요.' });
@@ -68,7 +70,7 @@ function roleOf_(pin) {
   if (pin && pin === STAFF_PIN) return 'staff';
   return null;
 }
-const READ_ONLY = { auth: 1, wallet: 1, stats: 1, history: 1, push: 1, pull: 1 };
+const READ_ONLY = { auth: 1, wallet: 1, stats: 1, history: 1, push: 1, pull: 1, investGet: 1 };
 function withLock_(action, fn) {
   if (READ_ONLY[action]) return fn();
   const lock = LockService.getScriptLock();
@@ -87,6 +89,7 @@ function sheet_(name) {
     if (name === 'wallets') sh.getRange('A:A').setNumberFormat('@');
     if (name === 'plays') sh.getRange('A:A').setNumberFormat('@');
     if (name === 'tx') sh.getRange('B:B').setNumberFormat('@');
+    if (name === 'invest') sh.getRange('A:A').setNumberFormat('@');
   }
   return sh;
 }
@@ -296,4 +299,76 @@ function raise_(p) {
   sheet_('plays').getRange(play.row, 4).setValue(play.bet + amount);
   addTx_(id, play.booth, '추가베팅', -amount, after, String(p.memo || '').slice(0, 100), playId);
   return { ok: true, balance: after, totalBet: play.bet + amount };
+}
+
+/* ---------------- 간이 모의투자 ----------------
+ * 지갑 돈과 별개로, 가상 투자금 100만 원을 상품에 나눠 담아요. 카드당 한 번.
+ * 축제가 끝나면 관리자가 상품별 수익률을 입력하고 공개하면 순위가 나와요. */
+function investRows_() {
+  return rows_('invest').map((r, i) => {
+    let a = {}; try { a = JSON.parse(r[2]); } catch (e) { }
+    return { row: i + 2, id: String(r[0]), nickname: String(r[1]), alloc: a, t: r[3] ? new Date(r[3]).getTime() : 0 };
+  });
+}
+function investState_() {
+  const pr = PropertiesService.getScriptProperties();
+  let returns = null; try { returns = JSON.parse(pr.getProperty('INVEST_RETURNS') || 'null'); } catch (e) { }
+  return { revealed: pr.getProperty('INVEST_REVEALED') === 'true', returns: returns };
+}
+function investGet_(p) {
+  const id = normId_(p.id);
+  const f = findWallet_(id);
+  if (!f) return err_('NO_WALLET', id + '번 지갑이 없어요. 입구에서 먼저 발급받아야 해요.');
+  const v = investRows_().filter(x => x.id === id)[0];
+  return { ok: true, nickname: f.w.nickname, vote: v ? { alloc: v.alloc, t: v.t } : null, revealed: investState_().revealed };
+}
+function invest_(p) {
+  const id = normId_(p.id);
+  const f = findWallet_(id);
+  if (!f) return err_('NO_WALLET', id + '번 지갑이 없어요.');
+  if (investState_().revealed) return err_('CLOSED', '결과가 이미 공개돼서 투자를 받을 수 없어요.');
+  if (investRows_().some(x => x.id === id)) return err_('ALREADY_PLAYED', '이미 모의투자에 참여한 카드예요.');
+  const a = p.alloc || {}, clean = {};
+  let sum = 0, n = 0;
+  for (const k in a) {
+    if (!/^[a-z0-9_]{1,20}$/.test(k) || ++n > 8) return err_('BAD_ALLOC', '투자 상품이 올바르지 않아요.');
+    const v = Math.round(Number(a[k]));
+    if (!(v >= 0) || v % INVEST_STEP) return err_('BAD_ALLOC', '투자 금액이 올바르지 않아요.');
+    if (v) clean[k] = v; sum += v;
+  }
+  if (sum !== INVEST_BUDGET) return err_('BAD_ALLOC', '투자금 ' + INVEST_BUDGET.toLocaleString() + '원을 모두 나눠 담아야 해요.');
+  sheet_('invest').appendRow([id, f.w.nickname, JSON.stringify(clean), new Date()]);
+  return { ok: true };
+}
+function investBoard_(p) {
+  const rows = investRows_(), st = investState_();
+  const pop = {};
+  rows.forEach(r => { for (const k in r.alloc) pop[k] = (pop[k] || 0) + r.alloc[k]; });
+  const out = { ok: true, count: rows.length, budget: INVEST_BUDGET, popular: pop, revealed: st.revealed };
+  if (!st.revealed || !st.returns) return out;
+  const R = st.returns;
+  const list = rows.map(r => {
+    let v = 0; for (const k in r.alloc) v += r.alloc[k] * (1 + (Number(R[k]) || 0) / 100);
+    return { nickname: r.nickname, value: Math.round(v), ret: (v - INVEST_BUDGET) / INVEST_BUDGET * 100, t: r.t, alloc: r.alloc };
+  }).sort((a, b) => b.value - a.value || a.t - b.t);
+  out.returns = R;
+  out.list = list.slice(0, Math.min(300, Number(p.limit) || 100));
+  return out;
+}
+function investReveal_(p) {
+  const r = p.returns || {}, clean = {};
+  for (const k in r) {
+    if (!/^[a-z0-9_]{1,20}$/.test(k)) return err_('BAD', '상품 이름이 올바르지 않아요.');
+    const v = Number(r[k]);
+    if (!isFinite(v) || v < -100 || v > 1000) return err_('BAD', '수익률은 -100% ~ 1000% 사이로 입력해 주세요.');
+    clean[k] = v;
+  }
+  PropertiesService.getScriptProperties().setProperties({ INVEST_RETURNS: JSON.stringify(clean), INVEST_REVEALED: 'true' });
+  return { ok: true };
+}
+function investHide_() { PropertiesService.getScriptProperties().setProperty('INVEST_REVEALED', 'false'); return { ok: true }; }
+function investReset_() {
+  const sh = sheet_('invest'); if (sh.getLastRow() > 1) sh.deleteRows(2, sh.getLastRow() - 1);
+  PropertiesService.getScriptProperties().setProperties({ INVEST_RETURNS: 'null', INVEST_REVEALED: 'false' });
+  return { ok: true };
 }
