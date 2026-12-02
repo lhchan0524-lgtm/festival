@@ -26,6 +26,8 @@ window.MockServer = (() => {
     let r;
     switch (action) {
       case 'auth': return { ok: true, role };
+      case 'push': { if (!id) return err('BAD_ID', '참가 번호가 올바르지 않아요.'); localStorage.setItem('mock_st_' + p.station, JSON.stringify({ id, t: now })); return { ok: true }; }
+      case 'pull': { const k = 'mock_st_' + p.station, v = localStorage.getItem(k); if (!v) return { ok: true, id: null }; localStorage.removeItem(k); return Object.assign({ ok: true }, JSON.parse(v)); }
       case 'wallet': {
         const w = W(id); if (!w) return err('NO_WALLET', id + '번 지갑이 없어요. 입구에서 먼저 발급받아야 해요.', { id });
         const pl = db.plays.filter(x => x.id === id);

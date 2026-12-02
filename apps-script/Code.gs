@@ -43,7 +43,7 @@ function run_(action, p) {
 
     const role = roleOf_(p.pin);
     if (!role) return out_({ ok: false, code: 'BAD_PIN', msg: 'PIN이 맞지 않아요.' });
-    const staff = { auth: () => ({ ok: true, role: role }), wallet: wallet_, issue: issue_, bet: bet_, payout: payout_, settle: settle_, stats: stats_ };
+    const staff = { auth: () => ({ ok: true, role: role }), wallet: wallet_, issue: issue_, bet: bet_, payout: payout_, settle: settle_, stats: stats_, push: push_, pull: pull_ };
     const admin = { history: history_, adjust: adjust_, unsettle: unsettle_, resetPlay: resetPlay_ };
     if (staff[action]) return out_(withLock_(action, () => staff[action](p, role)));
     if (admin[action]) {
@@ -65,7 +65,7 @@ function roleOf_(pin) {
   if (pin && pin === STAFF_PIN) return 'staff';
   return null;
 }
-const READ_ONLY = { auth: 1, wallet: 1, stats: 1, history: 1 };
+const READ_ONLY = { auth: 1, wallet: 1, stats: 1, history: 1, push: 1, pull: 1 };
 function withLock_(action, fn) {
   if (READ_ONLY[action]) return fn();
   const lock = LockService.getScriptLock();
@@ -252,4 +252,26 @@ function resetPlay_(p) {
   if (refund) { setBalance_(f.row, f.w.balance + refund); }
   addTx_(id, booth, '참여기록삭제', refund, f.w.balance + refund, refund ? '진행 중이던 베팅금 환불' : '');
   return { ok: true, refund: refund, balance: f.w.balance + refund };
+}
+
+/* ---------------- 휴대폰 → 패드 카드 전달 ----------------
+ * 운영자 휴대폰이 QR을 찍으면 push, 같은 스테이션의 패드가 pull 로 받아 가요.
+ * 시트가 아니라 캐시(2분 보관)에 잠깐 담아 두기 때문에 기록이 남지 않고 빨라요. */
+function station_(s) {
+  const v = String(s || '').trim().replace(/[^0-9A-Za-z_-]/g, '').slice(0, 30);
+  if (!v) throw new Error('스테이션 이름이 없어요.');
+  return 'st_' + v;
+}
+function push_(p) {
+  const key = station_(p.station), id = normId_(p.id);
+  CacheService.getScriptCache().put(key, JSON.stringify({ id: id, t: Date.now() }), 120);
+  return { ok: true };
+}
+function pull_(p) {
+  const key = station_(p.station), cache = CacheService.getScriptCache();
+  const v = cache.get(key);
+  if (!v) return { ok: true, id: null };
+  cache.remove(key);
+  const o = JSON.parse(v);
+  return { ok: true, id: o.id, t: o.t };
 }

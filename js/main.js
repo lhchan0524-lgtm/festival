@@ -2,7 +2,7 @@
 (() => {
   const { $ } = F;
   const SOON = { stock: '배율 주식', blackjack: '블랙잭', invest: '간이 모의투자' };
-  const VIEWS = ['entry', 'anchor', 'settle', 'admin', 'hall'];
+  const VIEWS = ['entry', 'anchor', 'settle', 'admin', 'phone', 'hall'];
   F.current = null;
 
   function route() {
@@ -12,7 +12,7 @@
     document.body.classList.toggle('hallmode', view === 'hall');
     $('#hall').classList.toggle('hide', view !== 'hall');
     document.querySelectorAll('#nav a').forEach(a => a.toggleAttribute('aria-current', a.dataset.v === view));
-    ['entry', 'anchor', 'settle', 'admin'].forEach(k => $('#v-' + k).classList.toggle('hide', k !== view));
+    ['entry', 'anchor', 'settle', 'admin', 'phone'].forEach(k => $('#v-' + k).classList.toggle('hide', k !== view));
     $('#v-soon').classList.toggle('hide', !SOON[view]);
     if (SOON[view]) $('#soonT').textContent = SOON[view] + ' · 준비 중';
     $('#openSet').classList.toggle('hide', !(view === 'anchor' || view === 'settle'));

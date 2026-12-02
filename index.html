@@ -22,6 +22,7 @@
     <a href="#invest" data-v="invest" class="soon">모의투자 <span class="tag">준비 중</span></a>
     <a href="#settle" data-v="settle">최종 정산</a>
     <a href="#admin" data-v="admin">관리</a>
+    <a href="#phone" data-v="phone">휴대폰 스캐너</a>
   </nav>
 </header>
 
@@ -108,6 +109,25 @@
     </div>
   </section>
 
+  <!-- 휴대폰 스캐너 -->
+  <section id="v-phone" class="hide">
+    <div class="card" style="max-width:640px;margin:0 auto">
+      <div class="kicker">운영자 휴대폰 · QR 리더기</div>
+      <h2 class="big">카드를 찍어 패드로 보내기</h2>
+      <p class="lead">보낼 패드를 고르고 <b>QR 찍기</b>를 누르세요. 카메라가 켜진 채로 있어서, 참가자가 올 때마다 카드만 비추면 패드에 번호가 들어가요.</p>
+      <div class="two">
+        <label class="field">보낼 게임<select id="phBooth"></select></label>
+        <label class="field">패드 번호<select id="phPad"><option>1</option><option>2</option><option>3</option><option>4</option></select></label>
+      </div>
+      <div class="btns" style="margin-bottom:14px"><button class="btn red" id="phScan">QR 찍기</button></div>
+      <div class="field" style="margin-bottom:6px">카메라가 안 될 때: 번호 직접 보내기</div>
+      <div class="cardin"><div class="money"><input id="phId" inputmode="numeric" autocomplete="off" placeholder="카드 번호" aria-label="카드 번호"></div><button type="button" class="btn" id="phSend">보내기</button></div>
+      <div id="phMsg"></div>
+      <h3 style="font-size:20px;margin:18px 0 6px">보낸 기록</h3>
+      <ul class="log" id="phLog"></ul>
+    </div>
+  </section>
+
   <section id="v-soon" class="hide"><div class="card soonbox"><h2 class="big" id="soonT"></h2><p class="lead" style="margin:0 auto">다음 단계에서 만들 게임이에요.</p></div></section>
 </main>
 
@@ -127,6 +147,7 @@
   <h2 style="font-size:28px;margin-bottom:8px">운영자 PIN</h2>
   <p class="muted" style="margin:0 0 12px">이 기기에서 한 번만 입력하면 돼요. 선생님께 받은 PIN을 입력하세요.</p>
   <label class="field">PIN<input id="pinIn" type="password" inputmode="numeric" autocomplete="off"></label>
+  <label class="field">이 패드 번호 <span class="muted">(같은 게임에 패드가 여러 대일 때만 바꾸세요)</span><select id="padNo"><option>1</option><option>2</option><option>3</option><option>4</option></select></label>
   <div id="pinMsg"></div>
   <div class="btns"><button type="button" class="btn red" id="pinOk">확인</button><button type="button" class="btn ghost" id="pinOut">PIN 지우기</button><button type="button" class="btn ghost" id="pinClose">닫기</button></div>
 </form></dialog>
@@ -180,6 +201,7 @@
 <script src="js/anchor.js"></script>
 <script src="js/settle.js"></script>
 <script src="js/admin.js"></script>
+<script src="js/phone.js"></script>
 <script src="js/main.js"></script>
 </body>
 </html>

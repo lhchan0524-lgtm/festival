@@ -77,22 +77,42 @@ window.F = (() => {
 
   /* ---------- 카드 번호 입력 (키보드·USB 스캐너·카메라) ---------- */
   const cleanId = v => String(v || '').trim().replace(/^.*[=/]/, '').replace(/[^0-9A-Za-z-]/g, '').slice(0, 20);
+  /* 스테이션 = 게임 이름 + 패드 번호. 운영자 휴대폰이 같은 스테이션으로 카드 번호를 보내면 이 패드에 자동 입력돼요. */
+  const padNo = () => store.get('fest_pad', '1');
+  const stationOf = key => key + '-' + padNo();
+  const STATION_NAMES = { entry: '입구', anchor: '앵커 게임', stock: '배율 주식', blackjack: '블랙잭', invest: '모의투자', settle: '최종 정산', admin: '관리' };
+  const stationLabel = st => { const [k, n] = String(st).split('-'); return (STATION_NAMES[k] || k) + ' ' + (n || '1') + '번 패드'; };
   function cardInput(key, onSubmit, label = '확인') {
     const box = document.querySelector(`[data-card="${key}"]`);
     box.innerHTML = `<div class="money"><input inputmode="numeric" autocomplete="off" placeholder="카드 번호" aria-label="참가 카드 번호"></div>
       <button type="button" class="btn ghost" data-cam>카메라</button><button type="button" class="btn" data-go>${esc(label)}</button>`;
+    const note = document.createElement('p'); note.className = 'muted linknote'; box.after(note);
     const inp = box.querySelector('input');
     const go = () => { const id = cleanId(inp.value); if (id) onSubmit(id); };
     inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); go(); } });
     box.querySelector('[data-go]').onclick = go;
     box.querySelector('[data-cam]').onclick = () => scan(v => { inp.value = v; go(); });
+    /* 휴대폰에서 보낸 카드 번호 받기: 이 입력칸이 화면에 보일 때만 2초마다 확인 */
+    let busy = false;
+    const timer = setInterval(async () => {
+      if (!document.body.contains(inp)) { clearInterval(timer); note.remove(); return; }
+      const st = stationOf(key);
+      const visible = inp.offsetParent !== null && F.current === key && document.visibilityState === 'visible' && !document.querySelector('dialog[open]');
+      note.textContent = getPin() && apiUrl ? `휴대폰 스캐너 연결: ${stationLabel(st)} (휴대폰에서 이 패드를 고르고 QR을 찍으면 자동으로 들어와요)` : '';
+      if (!visible || busy || !getPin() || !apiUrl) return;
+      busy = true;
+      const r = await rawApi('pull', { pin: getPin(), station: st });
+      busy = false;
+      if (r.ok && r.id && document.body.contains(inp)) { inp.value = r.id; if (navigator.vibrate) navigator.vibrate(40); go(); }
+    }, 2000);
     return { input: inp, focus: () => inp.focus(), clear: () => { inp.value = ''; }, set: v => { inp.value = v; } };
   }
 
   /* ---------- QR 스캔 ---------- */
-  let stream = null, facing = 'environment', scanCb = null, raf = 0, detector = null;
-  async function scan(cb) {
-    scanCb = cb;
+  let stream = null, facing = 'environment', scanCb = null, raf = 0, detector = null, keepOpen = false, lastId = '', lastT = 0;
+  /* keep: true 이면 카메라를 닫지 않고 계속 찍어요 (휴대폰 스캐너용). cb 가 돌려준 문장을 화면에 보여 줘요. */
+  async function scan(cb, opts = {}) {
+    scanCb = cb; keepOpen = !!opts.keep; lastId = ''; lastT = 0;
     const d = $('#scanDlg'); d.showModal();
     $('#scanMsg').textContent = '카드의 QR을 노란 네모 안에 맞춰 주세요.';
     await startCam();
@@ -123,7 +143,13 @@ window.F = (() => {
           if (r) text = r.data;
         }
         const id = text && cleanId(text);
-        if (id) { const f = scanCb; closeScan(); if (navigator.vibrate) navigator.vibrate(60); f && f(id); }
+        if (id && keepOpen) {
+          if (!(id === lastId && Date.now() - lastT < 5000)) {
+            lastId = id; lastT = Date.now(); if (navigator.vibrate) navigator.vibrate(60);
+            $('#scanMsg').textContent = id + '번 보내는 중…';
+            const m = await scanCb(id); $('#scanMsg').textContent = m || '';
+          }
+        } else if (id) { const f = scanCb; closeScan(); if (navigator.vibrate) navigator.vibrate(60); f && f(id); }
       } catch (e) { }
       busy = false;
     };
@@ -142,6 +168,7 @@ window.F = (() => {
     $('#pinOk').onclick = submitPin;
     $('#pinIn').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); submitPin(); } });
     $('#pinOut').onclick = () => { clearPin(); $('#pinMsg').innerHTML = '<p class="muted">이 기기의 PIN을 지웠어요.</p>'; };
+    const pad = $('#padNo'); if (pad) { pad.value = padNo(); pad.onchange = () => store.set('fest_pad', pad.value); }
     $('#pinClose').onclick = () => { $('#pinDlg').close(); const w = pinWaiters; pinWaiters = []; w.forEach(f => f(false)); };
     $('#scanClose').onclick = closeScan;
     $('#scanDlg').addEventListener('close', stopCam);
@@ -149,5 +176,5 @@ window.F = (() => {
     paintPin();
   }
 
-  return { $, esc, won, digits, sign, store, api, rawApi, ping, askPin, getPin, state, isMock, cardInput, scan, msg, fmtTime, BOOTH_NAMES, init, views: {} };
+  return { $, esc, won, digits, sign, store, api, rawApi, ping, askPin, getPin, state, isMock, cardInput, scan, msg, fmtTime, BOOTH_NAMES, STATION_NAMES, stationLabel, padNo, init, views: {} };
 })();
