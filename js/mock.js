@@ -9,7 +9,7 @@ window.MockServer = (() => {
   const BUDGET = 1000000, STEP = 100000, IMAX = 700000;
   const save = db => { try { localStorage.setItem(K, JSON.stringify(db)) } catch (e) { } };
   const err = (code, msg, extra) => Object.assign({ ok: false, code, msg }, extra || {});
-  const norm = id => String(id == null ? '' : id).trim().replace(/[^0-9A-Za-z-]/g, '');
+  const norm = id => { const s = String(id == null ? '' : id).trim().replace(/[^0-9A-Za-z-]/g, ''); return /^[0-9]{1,3}$/.test(s) ? ('00' + s).slice(-3) : s; };
   const delay = ms => new Promise(r => setTimeout(r, ms));
   const ABC = 'abcdefghijkmnpqrstuvwxyz23456789';
   const token = id => { let h = 2166136261; const s = 'mock-secret:' + id; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } let t = ''; for (let i = 0; i < 6; i++) { t += ABC[h & 31]; h = Math.imul(h ^ (h >>> 13), 2654435761) >>> 0; } return t; };
@@ -141,7 +141,7 @@ window.MockServer = (() => {
         const R = p.returns || {}; for (const k in R) { const v = +R[k]; if (!isFinite(v) || v < -100 || v > 1000) return err('BAD', '수익률은 -100% ~ 1000% 사이로 입력해 주세요.'); }
         db.inv = { revealed: true, returns: R }; r = { ok: true }; break;
       }
-      case 'cardTokens': { const from = Math.max(0, Math.floor(+p.from || 0)), n = Math.min(1000, Math.max(1, Math.floor(+p.count || 1))); return { ok: true, list: Array.from({ length: n }, (_, i) => ({ id: String(from + i), k: token(String(from + i)) })) }; }
+      case 'cardTokens': { const from = Math.max(0, Math.floor(+p.from || 0)), n = Math.min(1000, Math.max(1, Math.floor(+p.count || 1))); return { ok: true, list: Array.from({ length: n }, (_, i) => ({ id: norm(from + i), k: token(norm(from + i)) })) }; }
       case 'investHide': db.inv.revealed = false; r = { ok: true }; break;
       case 'investReset': db.invest = []; db.inv = { revealed: false, returns: null }; r = { ok: true }; break;
       default: return err('UNKNOWN', '알 수 없는 요청이에요: ' + action);

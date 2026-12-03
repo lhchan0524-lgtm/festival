@@ -106,8 +106,10 @@ function ensureHeader_(name) {
   const cur = sh.getRange(1, 1, 1, h.length).getValues()[0];
   if (cur.some((v, i) => v !== h[i])) sh.getRange(1, 1, 1, h.length).setValues([h]).setFontWeight('bold');
 }
+/* 카드 번호는 3자리로 맞춰요: 1, 01, 001 → '001' (4자리 이상은 그대로) */
 function normId_(id) {
-  const s = String(id == null ? '' : id).trim().replace(/[^0-9A-Za-z-]/g, '');
+  let s = String(id == null ? '' : id).trim().replace(/[^0-9A-Za-z-]/g, '');
+  if (/^[0-9]{1,3}$/.test(s)) s = ('00' + s).slice(-3);
   if (!s || s.length > 20) throw new Error('참가 번호가 올바르지 않아요.');
   return s;
 }
@@ -406,7 +408,7 @@ function token_(id) {
 function cardTokens_(p) {
   const from = Math.max(0, Math.floor(Number(p.from) || 0)), count = Math.min(1000, Math.max(1, Math.floor(Number(p.count) || 1)));
   const list = [];
-  for (let i = 0; i < count; i++) { const id = String(from + i); list.push({ id: id, k: token_(id) }); }
+  for (let i = 0; i < count; i++) { const id = normId_(from + i); list.push({ id: id, k: token_(id) }); }
   return { ok: true, list: list };
 }
 function me_(p) {

@@ -2,7 +2,7 @@
 (() => {
   const { $, esc, won, api, store, msg, fmtTime } = F;
   let card = null;
-  const curId = () => card.input.value.trim().replace(/[^0-9A-Za-z-]/g, '').slice(0, 20);
+  const curId = () => F.cleanId(card.input.value);
 
   function paintLog() {
     const log = store.get('entry_log', []);

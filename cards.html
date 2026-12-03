@@ -43,7 +43,7 @@ button.ghost{background:#fff;color:#1a1110;border:2px solid #ecd9d1}
   <p class="muted">QR에는 카드마다 다른 확인 코드가 들어가서, 번호만 바꿔서는 남의 잔액을 볼 수 없어요. 확인 코드는 서버가 만들기 때문에 <b>관리자 PIN</b>이 필요해요.</p>
   <div class="row">
     <label>관리자 PIN<input id="pin" type="password" inputmode="numeric" autocomplete="off" style="width:140px"></label>
-    <label>시작 번호<input id="from" inputmode="numeric" value="101"></label>
+    <label>시작 번호<input id="from" inputmode="numeric" value="1"></label>
     <label>장수<input id="count" inputmode="numeric" value="200"></label>
     <label>카드 제목<input id="title" value="경제 게임 부스" style="width:220px"></label>
     <button id="make" class="ghost">미리 보기</button>
@@ -52,9 +52,9 @@ button.ghost{background:#fff;color:#1a1110;border:2px solid #ecd9d1}
   <p class="muted" id="info"></p>
 </div>
 <div class="sheet" id="sheet"></div>
-<script src="config.js?v=202612031408"></script>
-<script src="js/mock.js?v=202612031408"></script>
-<script src="js/vendor/qrcode.js?v=202612031408"></script>
+<script src="config.js?v=202612031409"></script>
+<script src="js/mock.js?v=202612031409"></script>
+<script src="js/vendor/qrcode.js?v=202612031409"></script>
 <script>
 {
   const $ = s => document.querySelector(s);
@@ -74,7 +74,7 @@ button.ghost{background:#fff;color:#1a1110;border:2px solid #ecd9d1}
     catch (e) { return { ok: false, msg: '서버에 연결할 수 없어요. 인터넷 연결을 확인해 주세요.' }; }
   }
   async function make() {
-    const from = Math.max(1, parseInt($('#from').value, 10) || 101);
+    const from = Math.max(1, parseInt($('#from').value, 10) || 1);
     const count = Math.min(1000, Math.max(1, parseInt($('#count').value, 10) || 1));
     const title = $('#title').value.trim() || '경제 게임 부스';
     const pin = $('#pin').value.trim();
@@ -95,7 +95,8 @@ button.ghost{background:#fff;color:#1a1110;border:2px solid #ecd9d1}
         <div><div class="t">${esc(title)}</div><div class="n">${esc(x.id)}</div><div class="f">닉네임</div>
         <div class="g"><span>앵커</span><span>블랙잭</span><span>배율 주식</span><span>모의투자</span></div></div>
         <div class="r">카드를 잃어버리면 잔액을 찾기 어려워요 · 출구에서 카드를 돌려주세요</div></div>`).join('');
-    $('#info').textContent = `${from}번 ~ ${from + count - 1}번 · ${count}장 · A4 약 ${Math.ceil(count / 8)}장${from + count - 1 > 999 ? ' · 999번을 넘는 카드는 번호가 4자리가 돼요' : ''}${mock ? ' · 연습 모드 카드(실제 운영에는 쓰지 마세요)' : ''}`;
+    const pad = n => n <= 999 ? ('00' + n).slice(-3) : String(n);
+    $('#info').textContent = `${pad(from)}번 ~ ${pad(from + count - 1)}번 · ${count}장 · A4 약 ${Math.ceil(count / 8)}장${from + count - 1 > 999 ? ' · 999번을 넘는 카드는 번호가 4자리가 돼요' : ''}${mock ? ' · 연습 모드 카드(실제 운영에는 쓰지 마세요)' : ''}`;
     return true;
   }
   $('#make').onclick = make;

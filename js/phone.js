@@ -24,7 +24,7 @@
       const keep = () => store.set('phone_target', { booth: $('#phBooth').value, pad: $('#phPad').value });
       $('#phBooth').onchange = keep; $('#phPad').onchange = keep;
       $('#phScan').onclick = async () => { if (!F.getPin()) { const ok = await F.askPin(); if (!ok) return; } F.scan(send, { keep: true }); };
-      const manual = () => { const id = $('#phId').value.trim().replace(/[^0-9A-Za-z-]/g, ''); if (id) { send(id); $('#phId').value = ''; } };
+      const manual = () => { const id = F.cleanId($('#phId').value); if (id) { send(id); $('#phId').value = ''; } };
       $('#phSend').onclick = manual;
       $('#phId').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); manual(); } });
     },
