@@ -44,13 +44,13 @@ function run_(action, p) {
   try {
     if (STAFF_PIN === 'CHANGE_ME' || ADMIN_PIN === 'CHANGE_ME_ADMIN')
       return out_({ ok: false, code: 'NOT_CONFIGURED', msg: 'Code.gs 맨 위의 PIN을 먼저 바꿔 주세요.' });
-    const open = { ping: ping_, hall: hall_, investBoard: investBoard_ };
+    const open = { ping: ping_, hall: hall_, investBoard: investBoard_, me: me_ };
     if (open[action]) return out_(open[action](p));
 
     const role = roleOf_(p.pin);
     if (!role) return out_({ ok: false, code: 'BAD_PIN', msg: 'PIN이 맞지 않아요.' });
     const staff = { auth: () => ({ ok: true, role: role }), wallet: wallet_, issue: issue_, bet: bet_, payout: payout_, settle: settle_, stats: stats_, push: push_, pull: pull_, raise: raise_, investGet: investGet_, invest: invest_ };
-    const admin = { history: history_, adjust: adjust_, unsettle: unsettle_, resetPlay: resetPlay_, investReveal: investReveal_, investHide: investHide_, investReset: investReset_ };
+    const admin = { history: history_, adjust: adjust_, unsettle: unsettle_, resetPlay: resetPlay_, investReveal: investReveal_, investHide: investHide_, investReset: investReset_, cardTokens: cardTokens_ };
     if (staff[action]) return out_(withLock_(action, () => staff[action](p, role)));
     if (admin[action]) {
       if (role !== 'admin') return out_({ ok: false, code: 'ADMIN_ONLY', msg: '관리자 PIN이 필요해요.' });
@@ -386,4 +386,42 @@ function investReset_() {
   const sh = sheet_('invest'); if (sh.getLastRow() > 1) sh.deleteRows(2, sh.getLastRow() - 1);
   PropertiesService.getScriptProperties().setProperties({ INVEST_RETURNS: 'null', INVEST_REVEALED: 'false' });
   return { ok: true };
+}
+
+/* ---------------- 학생용 '내 지갑' 조회 ----------------
+ * 카드 QR에는 me.html#번호.확인코드 가 들어가요. 확인코드는 서버만 아는 비밀값으로 만들어서,
+ * 번호만 바꿔서는 다른 사람 잔액을 볼 수 없어요. 비밀값은 처음 쓸 때 자동으로 만들어져요. */
+const TOKEN_ABC = 'abcdefghijkmnpqrstuvwxyz23456789';
+function secret_() {
+  const pr = PropertiesService.getScriptProperties();
+  let s = pr.getProperty('CARD_SECRET');
+  if (!s) { s = Utilities.getUuid() + Utilities.getUuid(); pr.setProperty('CARD_SECRET', s); }
+  return s;
+}
+function token_(id) {
+  const sig = Utilities.computeHmacSha256Signature(String(id), secret_());
+  let t = ''; for (let i = 0; i < 6; i++) t += TOKEN_ABC[sig[i] & 31];
+  return t;
+}
+function cardTokens_(p) {
+  const from = Math.max(0, Math.floor(Number(p.from) || 0)), count = Math.min(1000, Math.max(1, Math.floor(Number(p.count) || 1)));
+  const list = [];
+  for (let i = 0; i < count; i++) { const id = String(from + i); list.push({ id: id, k: token_(id) }); }
+  return { ok: true, list: list };
+}
+function me_(p) {
+  const id = normId_(p.id);
+  if (String(p.k || '') !== token_(id)) return err_('BAD_CODE', 'QR 코드가 올바르지 않아요. 카드의 QR을 다시 찍어 주세요.');
+  const f = findWallet_(id);
+  if (!f) return { ok: true, id: id, issued: false };
+  const plays = playsOf_(id), count = {};
+  plays.forEach(x => count[x.booth] = (count[x.booth] || 0) + 1);
+  const out = { ok: true, id: id, issued: true, nickname: f.w.nickname, balance: f.w.balance, start: START_AMOUNT,
+    settled: f.w.settled, final: f.w.final, plays: count, limits: PLAY_LIMITS,
+    pending: plays.some(x => x.status === '진행중'), invested: investRows_().some(x => x.id === id) };
+  if (f.w.settled) {
+    const s = rows_('wallets').map(walletObj_).filter(w => w.settled && w.final != null).sort((a, b) => b.final - a.final || a.settledAt - b.settledAt);
+    out.rank = s.findIndex(w => w.id === id) + 1; out.total = s.length;
+  }
+  return out;
 }

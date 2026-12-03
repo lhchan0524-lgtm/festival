@@ -39,8 +39,10 @@ button.ghost{background:#fff;color:#1a1110;border:2px solid #ecd9d1}
 <body>
 <div class="panel">
   <h1>참가 카드 인쇄</h1>
-  <p class="muted">번호 범위를 정하고 인쇄하세요. A4 한 장에 8장씩 들어가요. 카드를 잘라 입구에서 나눠 주면, 입구 화면에서 이 카드에 지갑을 만들어요.</p>
+  <p class="muted">번호 범위를 정하고 인쇄하세요. A4 한 장에 8장씩 들어가요. 카드의 QR을 <b>학생이 휴대폰 카메라로 찍으면 자기 잔액</b>이 보이고, <b>운영진이 찍으면 카드 번호</b>로 인식돼요.</p>
+  <p class="muted">QR에는 카드마다 다른 확인 코드가 들어가서, 번호만 바꿔서는 남의 잔액을 볼 수 없어요. 확인 코드는 서버가 만들기 때문에 <b>관리자 PIN</b>이 필요해요.</p>
   <div class="row">
+    <label>관리자 PIN<input id="pin" type="password" inputmode="numeric" autocomplete="off" style="width:140px"></label>
     <label>시작 번호<input id="from" inputmode="numeric" value="1001"></label>
     <label>장수<input id="count" inputmode="numeric" value="200"></label>
     <label>카드 제목<input id="title" value="경제 게임 부스" style="width:220px"></label>
@@ -50,6 +52,8 @@ button.ghost{background:#fff;color:#1a1110;border:2px solid #ecd9d1}
   <p class="muted" id="info"></p>
 </div>
 <div class="sheet" id="sheet"></div>
+<script src="config.js"></script>
+<script src="js/mock.js"></script>
 <script src="js/vendor/qrcode.js"></script>
 <script>
 {
@@ -59,24 +63,36 @@ button.ghost{background:#fff;color:#1a1110;border:2px solid #ecd9d1}
     const q = qrcode(0, 'M'); q.addData(text); q.make();
     return q.createSvgTag({ cellSize: 4, margin: 0, scalable: true });
   }
-  function make() {
+  const cfg = window.FESTIVAL_CONFIG || {};
+  const mock = /[?&]mock=1\b/.test(location.search) || cfg.apiUrl === 'mock';
+  const base = location.href.replace(/[?#].*$/, '').replace(/[^/]*$/, '') + 'me.html' + (mock ? '?mock=1' : '');
+  async function tokens(pin, from, count) {
+    const body = { action: 'cardTokens', pin, from, count };
+    if (mock) return window.MockServer('cardTokens', body);
+    if (!cfg.apiUrl) return { ok: false, msg: 'config.js에 서버 주소가 없어요.' };
+    try { const r = await fetch(cfg.apiUrl, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) }); return await r.json(); }
+    catch (e) { return { ok: false, msg: '서버에 연결할 수 없어요. 인터넷 연결을 확인해 주세요.' }; }
+  }
+  async function make() {
     const from = Math.max(0, parseInt($('#from').value, 10) || 1001);
     const count = Math.min(1000, Math.max(1, parseInt($('#count').value, 10) || 1));
     const title = $('#title').value.trim() || '경제 게임 부스';
-    const out = [];
-    for (let i = 0; i < count; i++) {
-      const id = String(from + i);
-      out.push(`<div class="c"><div class="qr">${qrSvg(id)}<small>QR을 찍어 주세요</small></div>
-        <div><div class="t">${esc(title)}</div><div class="n">${id}</div><div class="f">닉네임</div>
-        <div class="g"><span>앵커</span><span>배율 주식</span><span>블랙잭</span><span>모의투자</span></div></div>
-        <div class="r">게임은 한 번씩만 · 카드를 잃어버리면 잔액을 찾을 수 없어요</div></div>`);
-    }
-    $('#sheet').innerHTML = out.join('');
-    $('#info').textContent = `${from}번 ~ ${from + count - 1}번 · ${count}장 · A4 약 ${Math.ceil(count / 8)}장`;
+    const pin = $('#pin').value.trim();
+    if (!pin) { $('#info').textContent = '관리자 PIN을 입력해 주세요.' + (mock ? ' (연습 모드: 0000)' : ''); return false; }
+    $('#info').textContent = '확인 코드를 받아 오는 중…';
+    const r = await tokens(pin, from, count);
+    if (!r.ok) { $('#info').textContent = r.msg || '확인 코드를 받지 못했어요.'; return false; }
+    $('#sheet').innerHTML = r.list.map(x => `<div class="c"><div class="qr">${qrSvg(base + '#' + x.id + '.' + x.k)}<small>폰 카메라로 찍으면<br>내 잔액이 보여요</small></div>
+        <div><div class="t">${esc(title)}</div><div class="n">${esc(x.id)}</div><div class="f">닉네임</div>
+        <div class="g"><span>앵커</span><span>블랙잭</span><span>배율 주식</span><span>모의투자</span></div></div>
+        <div class="r">카드를 잃어버리면 잔액을 찾기 어려워요 · 출구에서 카드를 돌려주세요</div></div>`).join('');
+    $('#info').textContent = `${from}번 ~ ${from + count - 1}번 · ${count}장 · A4 약 ${Math.ceil(count / 8)}장${mock ? ' · 연습 모드 카드(실제 운영에는 쓰지 마세요)' : ''}`;
+    return true;
   }
   $('#make').onclick = make;
-  $('#print').onclick = () => { make(); window.print(); };
-  make();
+  $('#print').onclick = async () => { if (await make()) setTimeout(() => window.print(), 300); };
+  $('#pin').addEventListener('keydown', e => { if (e.key === 'Enter') make(); });
+  $('#info').textContent = '관리자 PIN을 넣고 미리 보기를 누르세요.' + (mock ? ' (연습 모드 PIN: 0000)' : '');
 }
 </script>
 </body>

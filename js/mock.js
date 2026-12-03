@@ -11,6 +11,8 @@ window.MockServer = (() => {
   const err = (code, msg, extra) => Object.assign({ ok: false, code, msg }, extra || {});
   const norm = id => String(id == null ? '' : id).trim().replace(/[^0-9A-Za-z-]/g, '');
   const delay = ms => new Promise(r => setTimeout(r, ms));
+  const ABC = 'abcdefghijkmnpqrstuvwxyz23456789';
+  const token = id => { let h = 2166136261; const s = 'mock-secret:' + id; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } let t = ''; for (let i = 0; i < 6; i++) { t += ABC[h & 31]; h = Math.imul(h ^ (h >>> 13), 2654435761) >>> 0; } return t; };
   return async function (action, p) {
     await delay(250);
     const db = load(), now = Date.now();
@@ -20,6 +22,15 @@ window.MockServer = (() => {
     if (action === 'hall') {
       const s = db.wallets.filter(w => w.settled).sort((a, b) => b.final - a.final || a.settledAt - b.settledAt);
       return { ok: true, start: START, issued: db.wallets.length, settledCount: s.length, avgFinal: s.length ? s.reduce((x, w) => x + w.final, 0) / s.length : null, list: s.slice(0, 100).map(w => ({ nickname: w.nickname, final: w.final, t: w.settledAt })) };
+    }
+    if (action === 'me') {
+      const id = norm(p.id);
+      if (String(p.k || '') !== token(id)) return err('BAD_CODE', 'QR 코드가 올바르지 않아요. 카드의 QR을 다시 찍어 주세요.');
+      const w = W(id); if (!w) return { ok: true, id, issued: false };
+      const pl = db.plays.filter(x => x.id === id), count = {}; pl.forEach(x => count[x.booth] = (count[x.booth] || 0) + 1);
+      const out = { ok: true, id, issued: true, nickname: w.nickname, balance: w.balance, start: START, settled: w.settled, final: w.final, plays: count, limits: LIMITS, pending: pl.some(x => x.status === '진행중'), invested: db.invest.some(x => x.id === id) };
+      if (w.settled) { const s = db.wallets.filter(x => x.settled).sort((a, b) => b.final - a.final || a.settledAt - b.settledAt); out.rank = s.findIndex(x => x.id === id) + 1; out.total = s.length; }
+      return out;
     }
     if (action === 'investBoard') {
       const pop = {}; db.invest.forEach(r => { for (const k in r.alloc) pop[k] = (pop[k] || 0) + r.alloc[k]; });
@@ -33,7 +44,7 @@ window.MockServer = (() => {
     }
     const role = p.pin === ADMIN ? 'admin' : p.pin === STAFF ? 'staff' : null;
     if (!role) return err('BAD_PIN', 'PIN이 맞지 않아요.');
-    if (['history', 'adjust', 'unsettle', 'resetPlay', 'investReveal', 'investHide', 'investReset'].includes(action) && role !== 'admin') return err('ADMIN_ONLY', '관리자 PIN이 필요해요.');
+    if (['history', 'adjust', 'unsettle', 'resetPlay', 'investReveal', 'investHide', 'investReset', 'cardTokens'].includes(action) && role !== 'admin') return err('ADMIN_ONLY', '관리자 PIN이 필요해요.');
     const id = norm(p.id);
     let r;
     switch (action) {
@@ -130,6 +141,7 @@ window.MockServer = (() => {
         const R = p.returns || {}; for (const k in R) { const v = +R[k]; if (!isFinite(v) || v < -100 || v > 1000) return err('BAD', '수익률은 -100% ~ 1000% 사이로 입력해 주세요.'); }
         db.inv = { revealed: true, returns: R }; r = { ok: true }; break;
       }
+      case 'cardTokens': { const from = Math.max(0, Math.floor(+p.from || 0)), n = Math.min(1000, Math.max(1, Math.floor(+p.count || 1))); return { ok: true, list: Array.from({ length: n }, (_, i) => ({ id: String(from + i), k: token(String(from + i)) })) }; }
       case 'investHide': db.inv.revealed = false; r = { ok: true }; break;
       case 'investReset': db.invest = []; db.inv = { revealed: false, returns: null }; r = { ok: true }; break;
       default: return err('UNKNOWN', '알 수 없는 요청이에요: ' + action);

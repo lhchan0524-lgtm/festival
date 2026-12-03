@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>내 지갑 · 경제 게임 부스</title>
+<meta name="theme-color" content="#ff3b1f">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+<style>
+/* 학생 휴대폰용 '내 지갑': 큰 가격표에 잔액, 아래에 게임별 남은 기회 */
+body{min-height:100vh}
+.mtop{background:var(--red);color:#fff;padding:18px 20px 64px;text-align:center}
+.mtop h1{font-size:30px}
+.mtop small{opacity:.9}
+.mwrap{max-width:520px;margin:-50px auto 0;padding:0 16px 40px}
+.mtag{position:relative;background:var(--hi);color:#1a1110;border-radius:22px;padding:34px 20px 24px;text-align:center;box-shadow:0 14px 0 -4px rgba(0,0,0,.12),0 26px 40px -18px rgba(120,30,10,.45)}
+.mtag::before{content:"";position:absolute;top:12px;left:50%;width:16px;height:16px;margin-left:-8px;border-radius:50%;background:var(--bg);box-shadow:inset 0 2px 3px rgba(0,0,0,.3)}
+.mtag .who{font-weight:800;font-size:18px}
+.mtag .bal{font-family:"Black Han Sans",sans-serif;font-size:clamp(44px,14vw,64px);line-height:1.05;margin:8px 0 4px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.mtag .chg{font-weight:800;font-size:17px}
+.mtag .chg.up{color:#0b6b3a}.mtag .chg.down{color:#b51a08}
+.mtag .rank{margin-top:10px;border-top:2px dashed rgba(0,0,0,.25);padding-top:10px;font-weight:800;font-size:18px}
+.games{list-style:none;margin:18px 0 0;padding:0;display:grid;gap:8px}
+.games li{display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--paper);border:2px solid var(--line);border-radius:14px;padding:14px 16px;font-weight:600}
+.games li b{white-space:nowrap}
+.games li.done b{color:var(--sub)}
+.games li.left b{color:var(--red2)}
+.mfoot{margin-top:16px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.mfoot .btn{min-height:48px;font-size:16px;padding:10px 18px}
+.state{background:var(--paper);border:2px solid var(--line);border-radius:18px;padding:28px 20px;text-align:center}
+.state h2{font-size:26px;margin-bottom:8px}
+</style>
+</head>
+<body>
+<header class="mtop"><h1>내 지갑</h1><small>경제 게임 부스 · 보기 전용</small></header>
+<main class="mwrap" id="app" aria-live="polite"><div class="state"><p class="muted"><span class="spinner"></span>불러오는 중…</p></div></main>
+
+<script src="config.js"></script>
+<script src="js/mock.js"></script>
+<script>
+{
+  const $ = s => document.querySelector(s);
+  const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const won = n => Math.round(Number(n) || 0).toLocaleString('ko-KR');
+  const cfg = window.FESTIVAL_CONFIG || {};
+  const apiUrl = /[?&]mock=1\b/.test(location.search) ? 'mock' : String(cfg.apiUrl || '').trim();
+  const GAMES = [['anchor', '앵커 게임'], ['blackjack', '블랙잭'], ['stock', '배율 주식']];
+  const [id, k] = decodeURIComponent(location.hash.slice(1)).split('.');
+
+  async function call(body) {
+    if (apiUrl === 'mock') return window.MockServer('me', body);
+    if (!apiUrl) return { ok: false, msg: '사이트 설정이 아직 끝나지 않았어요.' };
+    try {
+      const r = await fetch(apiUrl, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ action: 'me' }, body)) });
+      return await r.json();
+    } catch (e) { return { ok: false, msg: '인터넷 연결을 확인하고 새로고침해 주세요.' }; }
+  }
+  function state(title, text) {
+    $('#app').innerHTML = `<div class="state"><h2>${esc(title)}</h2><p class="muted">${esc(text)}</p><button class="btn" id="re" style="margin-top:12px">새로고침</button></div>`;
+    $('#re').onclick = load;
+  }
+  async function load() {
+    if (!id || !k) return state('QR을 다시 찍어 주세요', '카드의 QR을 휴대폰 카메라로 찍으면 내 지갑이 열려요.');
+    const r = await call({ id, k });
+    if (!r.ok) return state('지갑을 열 수 없어요', r.msg || '잠시 후 다시 시도해 주세요.');
+    if (!r.issued) return state(`${id}번 카드`, '아직 지갑이 만들어지지 않았어요. 부스 입구에서 카드를 내고 닉네임을 등록하세요.');
+    const now = r.settled ? r.final : r.balance, diff = now - r.start, pct = diff / r.start * 100;
+    const lim = r.limits || {}, cnt = r.plays || {};
+    const rows = GAMES.filter(([b]) => b !== 'stock' || cnt.stock).map(([b, name]) => {
+      const max = lim[b] || 1, used = cnt[b] || 0, left = Math.max(0, max - used);
+      return `<li class="${left ? 'left' : 'done'}"><span>${name}</span><b>${left ? `${left}번 남음` : '참여 완료'}${max > 1 ? ` (${used}/${max})` : ''}</b></li>`;
+    });
+    rows.push(`<li class="${r.invested ? 'done' : 'left'}"><span>모의투자</span><b>${r.invested ? '투자 완료 · 결과는 축제 끝에' : '아직 안 함'}</b></li>`);
+    $('#app').innerHTML = `<div class="mtag">
+        <div class="who">${esc(r.nickname)} <span style="opacity:.6">· ${esc(r.id)}번</span></div>
+        <div class="bal">${won(now)}원</div>
+        <div class="chg ${diff >= 0 ? 'up' : 'down'}">시작 ${won(r.start)}원보다 ${diff >= 0 ? '+' : '−'}${won(Math.abs(diff))}원 (${diff >= 0 ? '+' : '−'}${Math.abs(pct).toFixed(1)}%)</div>
+        ${r.settled ? `<div class="rank">최종 정산 완료 · 현재 ${r.rank}위 / ${r.total}명</div>` : r.pending ? '<div class="rank">게임 진행 중이에요</div>' : ''}
+      </div>
+      <ul class="games">${rows.join('')}</ul>
+      <div class="mfoot"><span class="muted">${new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' })} 기준 · 게임은 부스에서만 할 수 있어요</span><button class="btn ghost" id="re">새로고침</button></div>`;
+    $('#re').onclick = load;
+  }
+  load();
+  /* 화면을 보고 있을 때만 30초마다 새로고침 (서버 부담 줄이기) */
+  setInterval(() => { if (document.visibilityState === 'visible') load(); }, 30000);
+  addEventListener('hashchange', () => location.reload());
+}
+</script>
+</body>
+</html>
