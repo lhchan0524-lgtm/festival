@@ -52,9 +52,9 @@ button.ghost{background:#fff;color:#1a1110;border:2px solid #ecd9d1}
   <p class="muted" id="info"></p>
 </div>
 <div class="sheet" id="sheet"></div>
-<script src="config.js"></script>
-<script src="js/mock.js"></script>
-<script src="js/vendor/qrcode.js"></script>
+<script src="config.js?v=202612031359"></script>
+<script src="js/mock.js?v=202612031359"></script>
+<script src="js/vendor/qrcode.js?v=202612031359"></script>
 <script>
 {
   const $ = s => document.querySelector(s);
@@ -80,8 +80,17 @@ button.ghost{background:#fff;color:#1a1110;border:2px solid #ecd9d1}
     const pin = $('#pin').value.trim();
     if (!pin) { $('#info').textContent = '관리자 PIN을 입력해 주세요.' + (mock ? ' (연습 모드: 0000)' : ''); return false; }
     $('#info').textContent = '확인 코드를 받아 오는 중…';
-    const r = await tokens(pin, from, count);
-    if (!r.ok) { $('#info').textContent = r.msg || '확인 코드를 받지 못했어요.'; return false; }
+    let r;
+    try { r = await tokens(pin, from, count); } catch (e) { r = { ok: false, msg: '오류가 났어요: ' + e.message }; }
+    if (!r.ok) {
+      $('#info').textContent = r.code === 'UNKNOWN'
+        ? (mock ? '브라우저에 예전 파일이 남아 있어요. 페이지를 새로고침(당겨서 새로고침 또는 Ctrl+Shift+R)한 뒤 다시 눌러 주세요.'
+                : '구글 쪽 코드가 아직 예전 버전이에요. 최종 코드를 배포한 뒤에 인쇄할 수 있어요.')
+        : r.code === 'BAD_PIN' ? '관리자 PIN이 맞지 않아요.' + (mock ? ' (연습 모드: 0000)' : '')
+        : r.code === 'ADMIN_ONLY' ? '운영자 PIN이 아니라 관리자 PIN이 필요해요.'
+        : (r.msg || '확인 코드를 받지 못했어요.');
+      return false;
+    }
     $('#sheet').innerHTML = r.list.map(x => `<div class="c"><div class="qr">${qrSvg(base + '#' + x.id + '.' + x.k)}<small>폰 카메라로 찍으면<br>내 잔액이 보여요</small></div>
         <div><div class="t">${esc(title)}</div><div class="n">${esc(x.id)}</div><div class="f">닉네임</div>
         <div class="g"><span>앵커</span><span>블랙잭</span><span>배율 주식</span><span>모의투자</span></div></div>
