@@ -266,3 +266,8 @@ body:not(.locked) .unlockbtn{display:none}
 @media(max-width:600px){.ticks{padding-right:4px}}
 
 .hlist li .n small.pred{font-weight:600;font-size:.7em;opacity:.75;margin-left:8px}
+
+/* 연습 모드 띠 */
+.mockbar{position:sticky;top:0;z-index:70;background:repeating-linear-gradient(45deg,#ffe14d 0 14px,#ffd21a 14px 28px);color:#1a1110;font-weight:600;font-size:14px;padding:8px max(4vw,16px);display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center}
+.mockbar a{margin-left:auto;color:#1a1110;font-weight:800;background:#fff;border-radius:999px;padding:6px 12px;text-decoration:none}
+body.hallmode .mockbar{position:fixed;top:0;left:0;right:0;z-index:70}

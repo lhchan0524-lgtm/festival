@@ -5,14 +5,18 @@ window.F = (() => {
   const won = n => Math.round(Number(n) || 0).toLocaleString('ko-KR');
   const digits = v => +String(v).replace(/[^0-9]/g, '') || 0;
   const sign = n => (n >= 0 ? '+' : '−') + won(Math.abs(n));
-  const store = {
-    get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d } catch (e) { return d } },
-    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)) } catch (e) { } },
-    del(k) { try { localStorage.removeItem(k) } catch (e) { } }
-  };
   const cfg = window.FESTIVAL_CONFIG || {};
-  const apiUrl = String(cfg.apiUrl || '').trim();
+  /* 주소에 ?mock=1 을 붙이면 구글 서버 대신 이 기기 안에서만 도는 연습 모드로 열려요 (리허설·사전 연습용) */
+  const mockParam = /[?&]mock=1\b/.test(location.search);
+  const apiUrl = mockParam ? 'mock' : String(cfg.apiUrl || '').trim();
   const isMock = apiUrl === 'mock';
+  /* 연습 모드의 기기 저장값(PIN, 부스 기록, 설정 등)은 실제 운영 값과 섞이지 않게 따로 보관 */
+  const pre = isMock ? 'mk_' : '';
+  const store = {
+    get(k, d) { try { const v = localStorage.getItem(pre + k); return v ? JSON.parse(v) : d } catch (e) { return d } },
+    set(k, v) { try { localStorage.setItem(pre + k, JSON.stringify(v)) } catch (e) { } },
+    del(k) { try { localStorage.removeItem(pre + k) } catch (e) { } }
+  };
   const state = { start: 100000, role: store.get('fest_role', null), limits: { anchor: 1, stock: 1, blackjack: 3, invest: 1 } };
   /* 이 카드가 이 게임을 몇 번 더 할 수 있는지 (wallet 응답의 played 목록 기준) */
   const playsLeft = (booth, played) => (state.limits[booth] || 1) - (played || []).filter(b => b === booth).length;
@@ -233,5 +237,5 @@ window.F = (() => {
     paintPin();
   }
 
-  return { $, esc, won, digits, sign, store, api, rawApi, ping, askPin, getPin, state, isMock, cardInput, scan, msg, fmtTime, BOOTH_NAMES, STATION_NAMES, stationLabel, padNo, playsLeft, numpad, lockView, applyLock, init, views: {} };
+  return { $, esc, won, digits, sign, store, api, rawApi, ping, askPin, getPin, state, isMock, cardInput, scan, msg, fmtTime, BOOTH_NAMES, STATION_NAMES, stationLabel, padNo, playsLeft, numpad, lockView, applyLock, mockParam, init, views: {} };
 })();

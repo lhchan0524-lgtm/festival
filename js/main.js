@@ -43,6 +43,13 @@
   F.init();
   Object.values(F.views).forEach(v => v.init && v.init());
   if (F.isMock) document.querySelector('#pinDlg .muted').textContent = '연습 모드예요. 운영자 PIN은 1234, 관리자 PIN은 0000이에요.';
+  /* ?mock=1 연습 모드: 맨 위에 눈에 띄는 띠와 실제 사이트로 돌아가는 링크 */
+  if (F.mockParam) {
+    const bar = document.createElement('div'); bar.className = 'mockbar';
+    bar.innerHTML = '<b>연습 모드</b> · 이 기기에만 저장되고 실제 기록에 남지 않아요 · PIN 운영자 1234 / 관리자 0000 <a href="./" id="mockExit">실제 사이트로</a>';
+    document.body.prepend(bar);
+    bar.querySelector('#mockExit').onclick = e => { e.preventDefault(); location.href = location.pathname + location.hash; };
+  }
   addEventListener('hashchange', route);
   F.applyLock();
   F.ping().then(route);
