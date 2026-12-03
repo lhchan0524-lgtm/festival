@@ -17,44 +17,56 @@ input{font:inherit;border:2px solid #ecd9d1;border-radius:12px;padding:10px 12px
 button{font:inherit;font-weight:800;border:0;border-radius:12px;padding:12px 20px;min-height:48px;background:#ff3b1f;color:#fff;cursor:pointer}
 button.ghost{background:#fff;color:#1a1110;border:2px solid #ecd9d1}
 .muted{color:#6b5650;font-size:14px}
-.sheet{display:grid;grid-template-columns:repeat(2,90mm);gap:6mm;justify-content:center;padding:10mm 0}
-.c{width:90mm;height:58mm;border:1.5px dashed #c9ada4;border-radius:4mm;padding:4mm 5mm;display:grid;grid-template-columns:30mm 1fr;gap:4mm;background:#fff;break-inside:avoid;position:relative;overflow:hidden}
+.hint{background:#fff;border:2px solid #ecd9d1;border-radius:12px;padding:10px 14px;font-size:14px;margin:10px 0}
+select{font:inherit;border:2px solid #ecd9d1;border-radius:12px;padding:10px 12px;background:#fff;min-height:48px}
+/* 카드 크기: PVC 공카드(ISO CR80) 85.6×54mm, 모서리 반지름 약 3.2mm */
+:root{--cw:85.6mm;--ch:54mm;--gap:3mm}
+.sheet{padding:10mm 0}
+.page{width:210mm;height:297mm;margin:0 auto 10mm;background:#fff;box-shadow:0 6px 24px rgba(0,0,0,.12);display:grid;grid-template-columns:repeat(2,var(--cw));grid-auto-rows:var(--ch);gap:var(--gap);justify-content:center;align-content:center}
+.c{width:var(--cw);height:var(--ch);border-radius:3.2mm;padding:3.4mm 3.8mm 3mm 5.2mm;display:grid;grid-template-columns:28mm 1fr;grid-template-rows:1fr auto;column-gap:3.5mm;background:#fff;position:relative;overflow:hidden}
+.cut .c{outline:.25mm solid #b9a49c;outline-offset:0}
 .c::before{content:"";position:absolute;left:0;top:0;bottom:0;width:2.2mm;background:#ff3b1f}
-.c .qr svg{width:30mm;height:30mm;display:block}
-.c .qr small{display:block;text-align:center;font-size:7pt;color:#6b5650;margin-top:1mm}
-.c .t{font-family:"Black Han Sans",sans-serif;font-size:11pt;color:#d92a10;line-height:1.1}
-.c .n{font-family:"Black Han Sans",sans-serif;font-size:30pt;line-height:1;margin:1.5mm 0 2mm;letter-spacing:.5px}
-.c .f{font-size:8.5pt;border-bottom:1px solid #1a1110;padding-bottom:1mm;margin-bottom:2mm}
-.c .g{display:flex;gap:1.5mm;flex-wrap:wrap;font-size:7.5pt}
-.c .g span{border:1px solid #c9ada4;border-radius:1.5mm;padding:.5mm 1.5mm}
-.c .r{grid-column:1/-1;font-size:7pt;color:#6b5650;margin-top:-2mm}
+.c .qr svg{width:28mm;height:28mm;display:block}
+.c .qr small{display:block;text-align:center;font-size:6.5pt;line-height:1.25;color:#6b5650;margin-top:1.6mm}
+.c .t{font-family:"Black Han Sans",sans-serif;font-size:10.5pt;color:#d92a10;line-height:1.1}
+.c .n{font-family:"Black Han Sans",sans-serif;font-size:28pt;line-height:1;margin:1.2mm 0 1.8mm;letter-spacing:.5px}
+.c .f{font-size:8pt;border-bottom:.3mm solid #1a1110;padding-bottom:.8mm;margin-bottom:1.8mm}
+.c .g{display:flex;gap:1.2mm;flex-wrap:wrap;font-size:7pt}
+.c .g span{border:.25mm solid #c9ada4;border-radius:1.2mm;padding:.3mm 1.2mm}
+.c .r{grid-column:1/-1;font-size:6.3pt;color:#6b5650;align-self:end;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @media print{
-  @page{size:A4;margin:8mm}
+  @page{size:A4;margin:0}
   body{background:#fff}
   .panel{display:none}
-  .sheet{padding:0;gap:5mm 6mm}
+  .sheet{padding:0}
+  .page{margin:0;box-shadow:none;break-after:page}
+  .page:last-child{break-after:auto}
 }
 </style>
 </head>
 <body>
 <div class="panel">
   <h1>참가 카드 인쇄</h1>
-  <p class="muted">번호 범위를 정하고 인쇄하세요. A4 한 장에 8장씩 들어가요. 카드의 QR을 <b>학생이 휴대폰 카메라로 찍으면 자기 잔액</b>이 보이고, <b>운영진이 찍으면 카드 번호</b>로 인식돼요.</p>
+  <p class="muted">번호 범위를 정하고 인쇄하세요. A4 한 장에 10장씩 들어가요(PVC 공카드 85.6×54mm 크기). 카드의 QR을 <b>학생이 휴대폰 카메라로 찍으면 자기 잔액</b>이 보이고, <b>운영진이 찍으면 카드 번호</b>로 인식돼요.</p>
   <p class="muted">QR에는 카드마다 다른 확인 코드가 들어가서, 번호만 바꿔서는 남의 잔액을 볼 수 없어요. 확인 코드는 서버가 만들기 때문에 <b>관리자 PIN</b>이 필요해요.</p>
   <div class="row">
     <label>관리자 PIN<input id="pin" type="password" inputmode="numeric" autocomplete="off" style="width:140px"></label>
     <label>시작 번호<input id="from" inputmode="numeric" value="1"></label>
     <label>장수<input id="count" inputmode="numeric" value="200"></label>
     <label>카드 제목<input id="title" value="경제 게임 부스" style="width:220px"></label>
+    <label>카드 크기<select id="size"><option value="85.6x54">85.6 × 54mm (PVC 카드와 똑같이)</option><option value="84x52.4" selected>84 × 52.4mm (테두리 0.8mm 여유, 붙이기 쉬움)</option></select></label>
+    <label>배치<select id="gap"><option value="3">카드 사이 3mm 띄우기 (가위·재단기로 자르기)</option><option value="0">붙여서 배치</option></select></label>
+    <label style="flex-direction:row;align-items:center;gap:8px;min-height:48px"><input type="checkbox" id="cut" checked style="width:22px;height:22px">자르는 선 표시</label>
     <button id="make" class="ghost">미리 보기</button>
     <button id="print">인쇄</button>
   </div>
+  <div class="hint">🖨 인쇄할 때 <b>배율 100%(실제 크기)</b>로, '페이지에 맞추기'는 끄고, 여백은 '없음' 또는 '최소'로 설정하세요. A4 한 장에 10장(2열 × 5줄)이 들어가요. 첫 장을 뽑아 카드 한 장 크기를 자로 재 보고 나머지를 인쇄하면 안전해요.</div>
   <p class="muted" id="info"></p>
 </div>
 <div class="sheet" id="sheet"></div>
-<script src="config.js?v=202612031409"></script>
-<script src="js/mock.js?v=202612031409"></script>
-<script src="js/vendor/qrcode.js?v=202612031409"></script>
+<script src="config.js?v=202612031415"></script>
+<script src="js/mock.js?v=202612031415"></script>
+<script src="js/vendor/qrcode.js?v=202612031415"></script>
 <script>
 {
   const $ = s => document.querySelector(s);
@@ -91,15 +103,22 @@ button.ghost{background:#fff;color:#1a1110;border:2px solid #ecd9d1}
         : (r.msg || '확인 코드를 받지 못했어요.');
       return false;
     }
-    $('#sheet').innerHTML = r.list.map(x => `<div class="c"><div class="qr">${qrSvg(base + '#' + x.id + '.' + x.k)}<small>폰 카메라로 찍으면<br>내 잔액이 보여요</small></div>
+    const [cw, ch] = $('#size').value.split('x');
+    document.documentElement.style.setProperty('--cw', cw + 'mm'); document.documentElement.style.setProperty('--ch', ch + 'mm');
+    document.documentElement.style.setProperty('--gap', $('#gap').value + 'mm');
+    $('#sheet').classList.toggle('cut', $('#cut').checked);
+    const cards = r.list.map(x => `<div class="c"><div class="qr">${qrSvg(base + '#' + x.id + '.' + x.k)}<small>폰 카메라로 찍으면<br>내 잔액이 보여요</small></div>
         <div><div class="t">${esc(title)}</div><div class="n">${esc(x.id)}</div><div class="f">닉네임</div>
         <div class="g"><span>앵커</span><span>블랙잭</span><span>배율 주식</span><span>모의투자</span></div></div>
-        <div class="r">카드를 잃어버리면 잔액을 찾기 어려워요 · 출구에서 카드를 돌려주세요</div></div>`).join('');
+        <div class="r">잃어버리면 잔액을 찾기 어려워요 · 출구에서 돌려주세요</div></div>`);
+    const pages = []; for (let i = 0; i < cards.length; i += 10) pages.push(`<div class="page">${cards.slice(i, i + 10).join('')}</div>`);
+    $('#sheet').innerHTML = pages.join('');
     const pad = n => n <= 999 ? ('00' + n).slice(-3) : String(n);
-    $('#info').textContent = `${pad(from)}번 ~ ${pad(from + count - 1)}번 · ${count}장 · A4 약 ${Math.ceil(count / 8)}장${from + count - 1 > 999 ? ' · 999번을 넘는 카드는 번호가 4자리가 돼요' : ''}${mock ? ' · 연습 모드 카드(실제 운영에는 쓰지 마세요)' : ''}`;
+    $('#info').textContent = `${pad(from)}번 ~ ${pad(from + count - 1)}번 · ${count}장 · A4 ${Math.ceil(count / 10)}장${from + count - 1 > 999 ? ' · 999번을 넘는 카드는 번호가 4자리가 돼요' : ''}${mock ? ' · 연습 모드 카드(실제 운영에는 쓰지 마세요)' : ''}`;
     return true;
   }
   $('#make').onclick = make;
+  ['size', 'gap', 'cut'].forEach(k => $('#' + k).addEventListener('change', () => { if ($('#sheet').innerHTML) make(); }));
   $('#print').onclick = async () => { if (await make()) setTimeout(() => window.print(), 300); };
   $('#pin').addEventListener('keydown', e => { if (e.key === 'Enter') make(); });
   $('#info').textContent = '관리자 PIN을 넣고 미리 보기를 누르세요.' + (mock ? ' (연습 모드 PIN: 0000)' : '');
