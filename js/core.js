@@ -117,7 +117,7 @@ window.F = (() => {
   }
 
   /* ---------- 카드 번호 입력 (키보드·USB 스캐너·카메라) ---------- */
-  /* 카드 QR에는 '내 지갑' 주소(…/me.html#1001.k7f3q2)가 들어 있어요. 운영진이 찍으면 카드 번호(1001)만 읽어요. */
+  /* 카드 QR에는 '내 지갑' 주소(…/me.html#101.k7f3q2)가 들어 있어요. 운영진이 찍으면 카드 번호(101)만 읽어요. */
   const cleanId = v => { let s = String(v || '').trim(); const m = s.match(/me\.html.*?#([0-9A-Za-z-]+)/); if (m) s = m[1]; else s = s.replace(/^.*[=/#]/, ''); return s.replace(/[^0-9A-Za-z-]/g, '').slice(0, 20); };
   /* 스테이션 = 게임 이름 + 패드 번호. 운영자 휴대폰이 같은 스테이션으로 카드 번호를 보내면 이 패드에 자동 입력돼요. */
   const padNo = () => store.get('fest_pad', '1');
