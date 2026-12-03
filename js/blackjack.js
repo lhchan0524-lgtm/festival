@@ -135,8 +135,11 @@
     const set = v => { bet = v; const ok = v >= cfg.min && v <= max && v % 1000 === 0; go.disabled = !ok;
       $('#bjBmsg').textContent = v && !ok ? `${won(cfg.min)}원 ~ ${won(max)}원 사이, 1,000원 단위로 입력해 주세요.` : `${won(cfg.min)}원 ~ ${won(max)}원 · 1,000원 단위`;
       chips.forEach(c => c.setAttribute('aria-pressed', +c.dataset.b === v)) };
-    chips.forEach(c => c.onclick = () => { bv.value = won(+c.dataset.b); set(+c.dataset.b) });
+    chips.forEach(c => c.onclick = () => { bv.value = won(+c.dataset.b); set(+c.dataset.b); kp.classList.add('hide') });
     bv.oninput = () => { const d = digits(bv.value); bv.value = d ? won(d) : ''; set(d) };
+    const kp = F.numpad(bv, { money: true, maxLen: 9, compact: true }); kp.classList.add('hide');
+    bv.addEventListener('focus', () => kp.classList.remove('hide'));
+    bv.addEventListener('click', () => kp.classList.remove('hide'));
     $('#bjCancel').onclick = () => intro();
     go.onclick = async () => {
       go.disabled = true; msg($('#bjErr'), 'wait', '지갑에서 베팅금을 빼는 중…');

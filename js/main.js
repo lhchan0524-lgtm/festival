@@ -6,6 +6,8 @@
   F.current = null;
 
   function route() {
+    const lock = F.lockView();
+    if (lock && location.hash.slice(1) !== lock) { location.hash = '#' + lock; return; }
     const v = (location.hash || '#entry').slice(1);
     const view = VIEWS.includes(v) || SOON[v] ? v : 'entry';
     F.current = view;
@@ -18,8 +20,14 @@
     if (SOON[view]) $('#soonT').textContent = SOON[view] + ' · 준비 중';
     $('#openSet').classList.toggle('hide', !(F.views[view] && F.views[view].settings));
     $('#banner').innerHTML = '';
+    const game = !!document.querySelector('#v-' + view + ' .grid.game');
+    $('#drawerBtn').classList.toggle('hide', !game); setDrawer(false);
     if (F.views[view]) F.views[view].show();
   }
+  /* 게임 화면의 '부스 기록'은 오른쪽 서랍으로: 게임판을 넓게 쓰기 위해 */
+  function setDrawer(open) { document.body.classList.toggle('drawer', open); $('#drawerBtn').setAttribute('aria-expanded', open); $('#drawerBtn').textContent = open ? '기록 닫기' : '부스 기록'; }
+  $('#drawerBtn').onclick = () => setDrawer(!document.body.classList.contains('drawer'));
+  $('#scrim').onclick = () => setDrawer(false);
 
   /* 설정 창: 현재 화면(앵커 게임 / 최종 정산)의 설정만 보여 줌 */
   const dlg = $('#dlg');
@@ -36,5 +44,6 @@
   Object.values(F.views).forEach(v => v.init && v.init());
   if (F.isMock) document.querySelector('#pinDlg .muted').textContent = '연습 모드예요. 운영자 PIN은 1234, 관리자 PIN은 0000이에요.';
   addEventListener('hashchange', route);
+  F.applyLock();
   F.ping().then(route);
 })();

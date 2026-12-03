@@ -31,28 +31,45 @@
   const summary = a => PK.filter(k => a[k]).map(k => `${PN[k]} ${won(a[k])}원`).join(', ') || '-';
   const used = () => PK.reduce((s, k) => s + alloc[k], 0);
 
+  /* 배분 화면: 상품마다 슬라이더(10만 원 단위) + '남은 돈 전부' 버튼. 다시 그리지 않고 값만 바꿔서 끌기가 끊기지 않게 */
   function allocScreen() {
-    const left = S.budget - used();
+    const N = S.budget / S.step;
     $('#ivBoard').innerHTML = `<div class="kicker">모의투자 · ${esc(who.nickname)} · ${esc(who.id)}번</div>
       <h2 class="big">${esc(S.title)}</h2>
       <details class="newsfold"><summary>뉴스 다시 보기</summary>${newsHtml()}</details>
-      <div class="alloc">${S.products.map(p => {
-        const v = alloc[p.key];
-        return `<div class="arow"><div><b>${esc(p.name)}</b> <span class="risk">${esc(p.risk)}</span><br><span class="muted">${esc(p.desc)}</span>
-          <div class="abar"><i style="width:${v / S.budget * 100}%"></i></div></div>
-          <div class="astep"><button class="btn ghost" data-m="${p.key}" ${v <= 0 ? 'disabled' : ''} aria-label="${esc(p.name)} 빼기">−</button>
-          <span class="aval">${won(v)}원</span>
-          <button class="btn ghost" data-p="${p.key}" ${left <= 0 ? 'disabled' : ''} aria-label="${esc(p.name)} 더하기">+</button>
-          <button class="btn ghost sm" data-all="${p.key}">전부</button></div></div>`;
-      }).join('')}</div>
-      <div class="wal"><span>남은 투자금</span><span class="bal ${left ? '' : 'okc'}">${won(left)}원</span></div>
+      <div class="quick"><span class="muted">빠르게 고르기</span>${S.products.map(p => `<button class="chip" data-all="${p.key}">${esc(p.name)}에 전부</button>`).join('')}<button class="chip" data-clear>모두 비우기</button></div>
+      <div class="alloc">${S.products.map(p => `<div class="arow" data-row="${p.key}">
+          <div class="ahead"><b>${esc(p.name)}</b> <span class="risk">${esc(p.risk)}</span><span class="aval" data-val="${p.key}">0원</span></div>
+          <span class="muted">${esc(p.desc)}</span>
+          <div class="aslide"><input type="range" min="0" max="${N}" step="1" value="0" data-r="${p.key}" aria-label="${esc(p.name)} 투자 금액">
+          <button class="btn ghost sm" data-rest="${p.key}">남은 돈 전부</button></div>
+          <div class="ticks" aria-hidden="true"><span>0</span><span>50만</span><span>100만</span></div>
+        </div>`).join('')}</div>
+      <div class="wal"><span>남은 투자금</span><span class="bal" id="ivLeft"></span></div>
       <div id="ivErr"></div>
-      <div class="btns"><button class="btn red" id="ivGo" ${left ? 'disabled' : ''}>이대로 투자하기</button><button class="btn ghost" id="ivReset">다시 나누기</button><button class="btn ghost" id="ivCancel">취소</button></div>
-      <p class="muted">${won(S.step)}원 단위로 담아요. 투자하면 바꿀 수 없어요.</p>`;
-    document.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { if (used() < S.budget) { alloc[b.dataset.p] += S.step; allocScreen(); } });
-    document.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { alloc[b.dataset.m] = Math.max(0, alloc[b.dataset.m] - S.step); allocScreen(); });
-    document.querySelectorAll('[data-all]').forEach(b => b.onclick = () => { PK.forEach(k => alloc[k] = 0); alloc[b.dataset.all] = S.budget; allocScreen(); });
-    $('#ivReset').onclick = () => { PK.forEach(k => alloc[k] = 0); allocScreen(); };
+      <div class="btns"><button class="btn red" id="ivGo" disabled>이대로 투자하기</button><button class="btn ghost" id="ivCancel">취소</button></div>
+      <p class="muted">막대를 끌어서 정하거나, '남은 돈 전부'를 누르세요. ${won(S.step)}원 단위예요. 투자하면 바꿀 수 없어요.</p>`;
+    const sync = () => {
+      const left = S.budget - used();
+      PK.forEach(k => {
+        const r = document.querySelector(`[data-r="${k}"]`);
+        r.value = alloc[k] / S.step;
+        r.style.setProperty('--p', (alloc[k] / S.budget * 100) + '%');
+        document.querySelector(`[data-val="${k}"]`).textContent = won(alloc[k]) + '원';
+        document.querySelector(`[data-rest="${k}"]`).disabled = left <= 0;
+        document.querySelector(`[data-row="${k}"]`).classList.toggle('on', alloc[k] > 0);
+      });
+      const el = $('#ivLeft'); el.textContent = won(left) + '원'; el.classList.toggle('okc', left === 0);
+      $('#ivGo').disabled = left !== 0;
+    };
+    document.querySelectorAll('[data-r]').forEach(r => r.addEventListener('input', () => {
+      const k = r.dataset.r, others = used() - alloc[k];
+      alloc[k] = Math.min(+r.value * S.step, S.budget - others); // 남은 돈보다 많이 끌면 남은 만큼만
+      sync();
+    }));
+    document.querySelectorAll('[data-rest]').forEach(b => b.onclick = () => { const k = b.dataset.rest; alloc[k] += S.budget - used(); sync(); });
+    document.querySelectorAll('[data-all]').forEach(b => b.onclick = () => { PK.forEach(k => alloc[k] = 0); alloc[b.dataset.all] = S.budget; sync(); });
+    document.querySelector('[data-clear]').onclick = () => { PK.forEach(k => alloc[k] = 0); sync(); };
     $('#ivCancel').onclick = () => intro();
     $('#ivGo').onclick = async () => {
       $('#ivGo').disabled = true; msg($('#ivErr'), 'wait', '투자 기록을 저장하는 중…');
@@ -62,6 +79,7 @@
       intro(`${who.nickname} 님 투자 완료! ${summary(alloc)}. 결과는 축제가 끝날 때 발표돼요.`);
       side();
     };
+    sync();
   }
 
   async function side() {

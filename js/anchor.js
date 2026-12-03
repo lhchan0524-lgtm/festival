@@ -109,8 +109,11 @@
     const set = v => { bet = v; const ok = v >= cfg.min && v <= max; go.disabled = !ok;
       $('#bmsg').textContent = v && !ok ? `${won(cfg.min)}원 ~ ${won(max)}원 사이로 입력해 주세요.` : `${won(cfg.min)}원 ~ ${won(max)}원`;
       chips.forEach(c => c.setAttribute('aria-pressed', +c.dataset.b === v)) };
-    chips.forEach(c => c.onclick = () => { bv.value = won(+c.dataset.b); set(+c.dataset.b) });
+    chips.forEach(c => c.onclick = () => { bv.value = won(+c.dataset.b); set(+c.dataset.b); kp.classList.add('hide') });
     bv.oninput = () => { const d = digits(bv.value); bv.value = d ? won(d) : ''; set(d) };
+    const kp = F.numpad(bv, { money: true, maxLen: 9, compact: true }); kp.classList.add('hide');
+    bv.addEventListener('focus', () => kp.classList.remove('hide'));
+    bv.addEventListener('click', () => kp.classList.remove('hide'));
     $('#cancel').onclick = () => intro();
     go.onclick = async () => {
       go.disabled = true; msg($('#bErr'), 'wait', '지갑에서 베팅금을 빼는 중…');
@@ -150,9 +153,11 @@
       render(`${head()}<div class="stage"><div><div class="kicker">문제 ${G.i + 1} · 질문 2</div>${title}
         <p style="font-size:20px;font-weight:800;margin:0 0 12px">그럼 정확히 얼마일까요?</p>
         <div class="money"><input id="gv" inputmode="numeric" autocomplete="off" placeholder="0" aria-label="예상 가격"><span>원</span></div>
-        <div class="btns"><button class="btn red" id="sub" disabled>${G.i + 1 < n ? '제출하고 다음 문제' : '제출하고 결과 보기'}</button></div>
+        <div class="btns kbonly"><button class="btn red" id="sub" disabled>${G.i + 1 < n ? '제출하고 다음 문제' : '제출하고 결과 보기'}</button></div>
         <p class="muted">정답은 마지막에 한꺼번에 공개돼요.</p></div>${tag(Q, won(Q.anchor.v) + '원')}</div>`);
-      const gv = $('#gv'), sb = $('#sub'); gv.focus();
+      const gv = $('#gv'), sb = $('#sub');
+      F.numpad(gv, { money: true, maxLen: 10, onEnter: () => go(), enterLabel: G.i + 1 < n ? '제출 → 다음 문제' : '제출 → 결과 보기' });
+      if (!matchMedia('(pointer: coarse)').matches) gv.focus();
       gv.oninput = () => { const d = digits(gv.value.slice(0, 16)); gv.value = d ? won(d) : ''; sb.disabled = !d };
       const go = () => { const v = digits(gv.value); if (!v) return; Q.guess = v;
         Q.err = Math.abs(v - Q.price) / Q.price; Q.pulled = Q.anchor.high ? v > Q.price : v < Q.price;

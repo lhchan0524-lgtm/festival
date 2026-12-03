@@ -4,6 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>경제 게임 부스</title>
+<meta name="theme-color" content="#ff3b1f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="경제 부스">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" href="icons/icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;600;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css">
@@ -12,7 +20,7 @@
 <header class="top">
   <div class="row">
     <div><h1>경제 게임 부스</h1><small>입장 시 <b id="startAmt">100,000원</b> 지갑 지급 · 게임으로 불린 돈만큼 상품을 받아 가세요</small></div>
-    <div class="who"><span class="pill" id="connPill">연결 확인 중</span><button class="gear" id="pinBtn">PIN 입력</button><button class="gear" id="openSet">운영자 설정</button></div>
+    <div class="who"><button class="drawerbtn hide" id="drawerBtn" aria-expanded="false">부스 기록</button><span class="pill hide" id="lockPill"></span><span class="pill" id="connPill">연결 확인 중</span><button class="gear" id="pinBtn">PIN 입력</button><button class="gear" id="openSet">운영자 설정</button></div>
   </div>
   <nav id="nav">
     <a href="#entry" data-v="entry">입구</a>
@@ -54,7 +62,7 @@
 
   <!-- 앵커 게임 -->
   <section id="v-anchor" class="hide">
-    <div class="grid">
+    <div class="grid game">
       <div class="card" id="board"></div>
       <aside class="card side">
         <h2>부스 기록</h2>
@@ -67,7 +75,7 @@
 
   <!-- 블랙잭 -->
   <section id="v-blackjack" class="hide">
-    <div class="grid">
+    <div class="grid game">
       <div class="card" id="bjBoard"></div>
       <aside class="card side">
         <h2>부스 기록</h2>
@@ -80,7 +88,7 @@
 
   <!-- 간이 모의투자 -->
   <section id="v-invest" class="hide">
-    <div class="grid">
+    <div class="grid game">
       <div class="card" id="ivBoard"></div>
       <aside class="card side">
         <h2>모의투자 현황</h2>
@@ -159,6 +167,7 @@
 
   <section id="v-soon" class="hide"><div class="card soonbox"><h2 class="big" id="soonT"></h2><p class="lead" style="margin:0 auto">다음 단계에서 만들 게임이에요.</p></div></section>
 </main>
+<div class="scrim" id="scrim"></div>
 
 <!-- 명예의 전당 (외부 전시용) -->
 <section id="hall" class="bscreen hide" aria-live="polite">
@@ -168,7 +177,7 @@
   </header>
   <div class="podium" id="hPod"></div>
   <div class="hwrap" id="hWrap"><ol class="hlist" id="hList"></ol></div>
-  <div class="hfoot"><span>순위는 최종 금액 기준 · 같은 금액이면 먼저 정산한 사람이 위 · <span class="hconn" id="hConn"></span></span><span><button id="hFull">전체 화면</button> <a href="#settle">정산 화면으로</a></span></div>
+  <div class="hfoot"><span>순위는 최종 금액 기준 · 같은 금액이면 먼저 정산한 사람이 위 · <span class="hconn" id="hConn"></span></span><span><button id="hFull">전체 화면</button> <button class="unlockbtn">잠금 해제</button> <a class="lockhide" href="#settle">정산 화면으로</a></span></div>
 </section>
 
 <!-- 모의투자 결과 발표 (외부 전시용) -->
@@ -179,7 +188,7 @@
   <div id="rvMain"></div>
   <div class="podium" id="rvPod"></div>
   <div class="hwrap"><ol class="hlist" id="rvList"></ol></div>
-  <div class="hfoot"><span>순위는 수익률 기준 · 같으면 먼저 투자한 사람이 위 · <span class="hconn" id="rvConn"></span></span><span><button id="rvFull">전체 화면</button> <a href="#invest">모의투자 화면으로</a></span></div>
+  <div class="hfoot"><span>순위는 수익률 기준 · 같으면 먼저 투자한 사람이 위 · <span class="hconn" id="rvConn"></span></span><span><button id="rvFull">전체 화면</button> <button class="unlockbtn">잠금 해제</button> <a class="lockhide" href="#invest">모의투자 화면으로</a></span></div>
 </section>
 
 <!-- PIN -->
@@ -188,6 +197,9 @@
   <p class="muted" style="margin:0 0 12px">이 기기에서 한 번만 입력하면 돼요. 선생님께 받은 PIN을 입력하세요.</p>
   <label class="field">PIN<input id="pinIn" type="password" inputmode="numeric" autocomplete="off"></label>
   <label class="field">이 패드 번호 <span class="muted">(같은 게임에 패드가 여러 대일 때만 바꾸세요)</span><select id="padNo"><option>1</option><option>2</option><option>3</option><option>4</option></select></label>
+  <label class="field">이 패드 화면 고정 <span class="muted">(고정하면 위쪽 탭이 사라져 참가자가 다른 화면으로 못 가요)</span><select id="lockView">
+    <option value="">고정 안 함</option><option value="entry">입구</option><option value="anchor">앵커 게임</option><option value="blackjack">블랙잭</option><option value="invest">모의투자</option><option value="settle">최종 정산</option><option value="hall">명예의 전당</option><option value="reveal">모의투자 결과 발표</option></select></label>
+  <p class="muted" style="margin-top:-6px">고정이나 해제를 바꾸려면 PIN을 입력하고 확인을 누르세요.</p>
   <div id="pinMsg"></div>
   <div class="btns"><button type="button" class="btn red" id="pinOk">확인</button><button type="button" class="btn ghost" id="pinOut">PIN 지우기</button><button type="button" class="btn ghost" id="pinClose">닫기</button></div>
 </form></dialog>

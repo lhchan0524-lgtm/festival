@@ -31,6 +31,7 @@ window.F = (() => {
     $('#pinMsg').innerHTML = msg ? `<p class="err">${esc(msg)}</p>` : '';
     $('#pinIn').value = '';
     if (!d.open) d.showModal();
+    $('#padNo').value = padNo(); $('#lockView').value = store.get('fest_lock', '');
     setTimeout(() => $('#pinIn').focus(), 50);
     return new Promise(res => pinWaiters.push(res));
   }
@@ -41,6 +42,9 @@ window.F = (() => {
     const r = await rawApi('auth', { pin });
     if (!r.ok) { $('#pinMsg').innerHTML = `<p class="err">${esc(r.msg)}</p>`; return; }
     setPin(pin, r.role);
+    store.set('fest_pad', $('#padNo').value);
+    const lock = $('#lockView').value; lock ? store.set('fest_lock', lock) : store.del('fest_lock');
+    applyLock();
     $('#pinDlg').close();
     const w = pinWaiters; pinWaiters = []; w.forEach(f => f(true));
   }
@@ -77,6 +81,37 @@ window.F = (() => {
     return r;
   }
 
+  /* ---------- 화면 숫자 키패드 ----------
+   패드에서 시스템 키보드가 화면을 가리지 않도록 입력칸은 inputmode="none" 으로 두고 이 키패드로 입력해요.
+   USB 스캐너나 실제 키보드로 치는 것도 그대로 돼요. opts.money: 00·000 키 표시, opts.onEnter: 확인 키 */
+  function numpad(input, opts = {}) {
+    input.setAttribute('inputmode', 'none');
+    input.setAttribute('autocomplete', 'off');
+    const pad = document.createElement('div');
+    pad.className = 'numpad' + (opts.compact ? ' compact' : '');
+    /* 4열 배치: 1 2 3 ⌫ / 4 5 6 전체지움 / 7 8 9 (000 또는 0) / 마지막 줄 0·확인 */
+    const keys = opts.money ? ['1', '2', '3', '⌫', '4', '5', '6', 'C', '7', '8', '9', '000'] : ['1', '2', '3', '⌫', '4', '5', '6', 'C', '7', '8', '9', '0'];
+    const label = k => k === '⌫' ? '지우기' : k === 'C' ? '모두 지우기' : k;
+    const last = (opts.money ? `<button type="button" data-k="0" class="${opts.onEnter ? 'w2' : 'w4'}">0</button>` : '')
+      + (opts.onEnter ? `<button type="button" data-k="OK" class="ok ${opts.money ? 'w2' : 'w4'}">${esc(opts.enterLabel || '확인')}</button>` : '');
+    pad.innerHTML = keys.map(k => `<button type="button" data-k="${k}" class="${k === '⌫' || k === 'C' ? 'fn' : ''}" aria-label="${label(k)}">${k === 'C' ? '전체 지움' : k}</button>`).join('') + last;
+    const max = opts.maxLen || 12;
+    pad.addEventListener('pointerdown', e => e.preventDefault()); // 입력칸 포커스를 뺏지 않게
+    pad.addEventListener('click', e => {
+      const b = e.target.closest('button'); if (!b) return;
+      const k = b.dataset.k;
+      if (k === 'OK') { opts.onEnter && opts.onEnter(); return; }
+      let d = String(input.value).replace(opts.money ? /[^0-9]/g : /[^0-9A-Za-z-]/g, '');
+      if (k === '⌫') d = d.slice(0, -1);
+      else if (k === 'C') d = '';
+      else if ((d + k).length <= max) d = (opts.money && d === '' && k.startsWith('0')) ? '' : d + k;
+      input.value = d;
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    (opts.mount || input.closest('.money') || input).after(pad);
+    return pad;
+  }
+
   /* ---------- 카드 번호 입력 (키보드·USB 스캐너·카메라) ---------- */
   const cleanId = v => String(v || '').trim().replace(/^.*[=/]/, '').replace(/[^0-9A-Za-z-]/g, '').slice(0, 20);
   /* 스테이션 = 게임 이름 + 패드 번호. 운영자 휴대폰이 같은 스테이션으로 카드 번호를 보내면 이 패드에 자동 입력돼요. */
@@ -86,10 +121,15 @@ window.F = (() => {
   const stationLabel = st => { const [k, n] = String(st).split('-'); return (STATION_NAMES[k] || k) + ' ' + (n || '1') + '번 패드'; };
   function cardInput(key, onSubmit, label = '확인') {
     const box = document.querySelector(`[data-card="${key}"]`);
-    box.innerHTML = `<div class="money"><input inputmode="numeric" autocomplete="off" placeholder="카드 번호" aria-label="참가 카드 번호"></div>
-      <button type="button" class="btn ghost" data-cam>카메라</button><button type="button" class="btn" data-go>${esc(label)}</button>`;
+    box.innerHTML = `<div class="money"><input inputmode="none" autocomplete="off" placeholder="카드 번호" aria-label="참가 카드 번호"></div>
+      <button type="button" class="btn ghost" data-kp aria-expanded="false">번호 입력</button><button type="button" class="btn ghost" data-cam>카메라</button><button type="button" class="btn" data-go>${esc(label)}</button>`;
     const note = document.createElement('p'); note.className = 'muted linknote'; box.after(note);
     const inp = box.querySelector('input');
+    const kp = numpad(inp, { mount: box, maxLen: 20, onEnter: () => go(), enterLabel: label, compact: true });
+    kp.classList.add('hide');
+    const kpBtn = box.querySelector('[data-kp]');
+    kpBtn.onclick = () => { const open = kp.classList.toggle('hide') === false; kpBtn.setAttribute('aria-expanded', open); kpBtn.textContent = open ? '키패드 닫기' : '번호 입력'; };
+    inp.addEventListener('focus', () => { if (kp.classList.contains('hide') && matchMedia('(pointer: coarse)').matches) kpBtn.click(); });
     const go = () => { const id = cleanId(inp.value); if (id) onSubmit(id); };
     inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); go(); } });
     box.querySelector('[data-go]').onclick = go;
@@ -107,7 +147,7 @@ window.F = (() => {
       busy = false;
       if (r.ok && r.id && document.body.contains(inp)) { inp.value = r.id; if (navigator.vibrate) navigator.vibrate(40); go(); }
     }, 2000);
-    return { input: inp, focus: () => inp.focus(), clear: () => { inp.value = ''; }, set: v => { inp.value = v; } };
+    return { input: inp, focus: () => { if (!matchMedia('(pointer: coarse)').matches) inp.focus(); }, clear: () => { inp.value = ''; }, set: v => { inp.value = v; } };
   }
 
   /* ---------- QR 스캔 ---------- */
@@ -165,12 +205,27 @@ window.F = (() => {
   const fmtTime = t => t ? new Date(t).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' }) : '';
   const BOOTH_NAMES = { anchor: '앵커 게임', stock: '배율 주식', blackjack: '블랙잭', invest: '모의투자', entry: '입구', exit: '정산', admin: '관리자' };
 
+  /* 화면 고정: 탭을 숨기고 지정한 화면만 보여 줘요. 바꾸려면 PIN 필요 */
+  const lockView = () => store.get('fest_lock', '');
+  function applyLock() {
+    const v = lockView();
+    document.body.classList.toggle('locked', !!v);
+    const p = $('#lockPill'); p.classList.toggle('hide', !v);
+    if (v) { p.textContent = (STATION_NAMES[v] || { hall: '명예의 전당', reveal: '결과 발표' }[v] || v) + ' 화면 고정'; if (location.hash.slice(1) !== v) location.hash = '#' + v; }
+    $('#openSet') && $('#openSet').classList.toggle('lockhide', !!v);
+  }
   function init() {
     $('#pinBtn').onclick = () => askPin();
     $('#pinOk').onclick = submitPin;
     $('#pinIn').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); submitPin(); } });
     $('#pinOut').onclick = () => { clearPin(); $('#pinMsg').innerHTML = '<p class="muted">이 기기의 PIN을 지웠어요.</p>'; };
-    const pad = $('#padNo'); if (pad) { pad.value = padNo(); pad.onchange = () => store.set('fest_pad', pad.value); }
+    $('#padNo').value = padNo(); $('#lockView').value = store.get('fest_lock', '');
+    document.querySelectorAll('.unlockbtn').forEach(b => b.onclick = () => askPin());
+    /* 화면 꺼짐 방지: 첫 터치 때 켜고, 다른 앱에 다녀오면 다시 켜요 */
+    let wl = null;
+    const wake = async () => { try { if ('wakeLock' in navigator && !wl && document.visibilityState === 'visible') { wl = await navigator.wakeLock.request('screen'); wl.addEventListener('release', () => { wl = null; }); } } catch (e) { } };
+    addEventListener('pointerdown', wake, { passive: true });
+    document.addEventListener('visibilitychange', wake);
     $('#pinClose').onclick = () => { $('#pinDlg').close(); const w = pinWaiters; pinWaiters = []; w.forEach(f => f(false)); };
     $('#scanClose').onclick = closeScan;
     $('#scanDlg').addEventListener('close', stopCam);
@@ -178,5 +233,5 @@ window.F = (() => {
     paintPin();
   }
 
-  return { $, esc, won, digits, sign, store, api, rawApi, ping, askPin, getPin, state, isMock, cardInput, scan, msg, fmtTime, BOOTH_NAMES, STATION_NAMES, stationLabel, padNo, playsLeft, init, views: {} };
+  return { $, esc, won, digits, sign, store, api, rawApi, ping, askPin, getPin, state, isMock, cardInput, scan, msg, fmtTime, BOOTH_NAMES, STATION_NAMES, stationLabel, padNo, playsLeft, numpad, lockView, applyLock, init, views: {} };
 })();

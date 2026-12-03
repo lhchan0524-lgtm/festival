@@ -223,3 +223,44 @@ select{font:inherit;color:inherit;border:2px solid var(--line);background:var(--
 .rvb b{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 .rvb.up b{color:var(--hi)}.rvb.down b{color:#c9d6ff}
 .rvwait{font-family:"Black Han Sans",sans-serif;font-size:clamp(28px,4vw,60px);color:var(--hi);text-align:center;margin:clamp(20px,6vh,80px) 0 0}
+
+/* ---- 패드(터치) 최적화 ---- */
+button,.btn,.chip,a.btn{touch-action:manipulation;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+.btn:active:not(:disabled),.chip:active{transform:scale(.97)}
+@media (pointer:coarse){.btn{min-height:58px}.chip{min-height:52px;padding:10px 18px;font-size:17px}.kbonly{display:none}}
+.numpad{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0 0 12px;max-width:460px}
+.numpad button{min-height:58px;border-radius:14px;border:2px solid var(--line);background:var(--paper);font-size:26px;font-weight:800;font-variant-numeric:tabular-nums;color:var(--ink)}
+.numpad button:active{background:var(--hi);color:#1a1110}
+.numpad .fn{font-size:17px;background:var(--bg)}
+.numpad .w2{grid-column:span 2}.numpad .w4{grid-column:span 4}
+.numpad .ok{background:var(--red);border-color:var(--red);color:#fff;font-size:20px}
+.numpad.compact button{min-height:52px;font-size:22px}
+.numpad.compact .fn{font-size:15px}
+.cardin{flex-wrap:wrap}
+.cardin+.numpad{margin-top:-4px}
+/* 게임 화면: 기록은 서랍으로 */
+.grid.game{grid-template-columns:minmax(0,1fr)}
+.grid.game>aside{position:fixed;top:0;right:0;bottom:0;width:min(380px,92vw);z-index:60;border-radius:20px 0 0 20px;overflow-y:auto;transform:translateX(105%);transition:transform .25s ease;box-shadow:-20px 0 40px -20px rgba(0,0,0,.4)}
+body.drawer .grid.game>aside{transform:none}
+.scrim{position:fixed;inset:0;background:rgba(20,5,0,.35);z-index:55;display:none}
+body.drawer .scrim{display:block}
+.drawerbtn{border:0;border-radius:999px;padding:10px 16px;min-height:44px;font-weight:800;background:var(--ink);color:var(--bg);position:relative;z-index:65}
+body.drawer .drawerbtn{position:fixed;top:16px;right:16px;box-shadow:0 10px 24px -10px rgba(0,0,0,.5)}
+@media(prefers-reduced-motion:reduce){.grid.game>aside{transition:none}}
+/* 화면 고정 */
+body.locked nav,body.locked .lockhide{display:none!important}
+body:not(.locked) .unlockbtn{display:none}
+/* 모의투자 슬라이더 */
+.quick{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 14px}
+.quick .muted{margin-right:4px}
+.arow{display:block}
+.arow.on{border-color:var(--red)}
+.ahead{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.ahead .aval{margin-left:auto;font-size:22px;min-width:0;text-align:right}
+.aslide{display:flex;align-items:center;gap:12px;margin-top:10px}
+.aslide input[type=range]{flex:1;-webkit-appearance:none;appearance:none;height:14px;border-radius:9px;background:linear-gradient(90deg,var(--red) var(--p,0%),var(--line) var(--p,0%));outline-offset:6px}
+.aslide input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:40px;height:40px;border-radius:50%;background:#fff;border:4px solid var(--red);box-shadow:0 3px 8px rgba(0,0,0,.25)}
+.aslide input[type=range]::-moz-range-thumb{width:34px;height:34px;border-radius:50%;background:#fff;border:4px solid var(--red)}
+.aslide .btn{flex:none}
+.ticks{display:flex;justify-content:space-between;font-size:12px;color:var(--sub);padding:2px 150px 0 4px}
+@media(max-width:600px){.ticks{padding-right:4px}}
