@@ -264,3 +264,5 @@ body:not(.locked) .unlockbtn{display:none}
 .aslide .btn{flex:none}
 .ticks{display:flex;justify-content:space-between;font-size:12px;color:var(--sub);padding:2px 150px 0 4px}
 @media(max-width:600px){.ticks{padding-right:4px}}
+
+.hlist li .n small.pred{font-weight:600;font-size:.7em;opacity:.75;margin-left:8px}

@@ -22,9 +22,10 @@ const SHEETS = {
   wallets: ['번호', '닉네임', '잔액', '발급시각', '정산여부', '정산시각', '최종금액'],
   tx: ['시각', '번호', '부스', '종류', '금액', '거래후잔액', '메모', '게임ID'],
   plays: ['번호', '부스', '상태', '베팅', '지급', '시작시각', '종료시각', '게임ID'],
-  invest: ['번호', '닉네임', '배분', '시각']
+  invest: ['번호', '닉네임', '배분', '시각', '예측']
 };
 const INVEST_BUDGET = 1000000, INVEST_STEP = 100000; // 모의투자 가상 투자금과 단위
+const INVEST_MAX = 700000; // 한 상품에 담을 수 있는 최대 금액 (분산투자 규칙)
 const BOOTHS = ['anchor', 'stock', 'blackjack', 'invest'];
 
 /* ---------------- 진입점 ---------------- */
@@ -98,6 +99,12 @@ function rows_(name) {
   const n = sh.getLastRow() - 1;
   if (n < 1) return [];
   return sh.getRange(2, 1, n, SHEETS[name].length).getValues();
+}
+/* 예전에 만든 시트에 새 열 제목이 없으면 채워 넣기 */
+function ensureHeader_(name) {
+  const sh = sheet_(name), h = SHEETS[name];
+  const cur = sh.getRange(1, 1, 1, h.length).getValues()[0];
+  if (cur.some((v, i) => v !== h[i])) sh.getRange(1, 1, 1, h.length).setValues([h]).setFontWeight('bold');
 }
 function normId_(id) {
   const s = String(id == null ? '' : id).trim().replace(/[^0-9A-Za-z-]/g, '');
@@ -307,7 +314,7 @@ function raise_(p) {
 function investRows_() {
   return rows_('invest').map((r, i) => {
     let a = {}; try { a = JSON.parse(r[2]); } catch (e) { }
-    return { row: i + 2, id: String(r[0]), nickname: String(r[1]), alloc: a, t: r[3] ? new Date(r[3]).getTime() : 0 };
+    return { row: i + 2, id: String(r[0]), nickname: String(r[1]), alloc: a, t: r[3] ? new Date(r[3]).getTime() : 0, predict: r[4] === '' || r[4] == null ? null : Number(r[4]) };
   });
 }
 function investState_() {
@@ -334,10 +341,14 @@ function invest_(p) {
     if (!/^[a-z0-9_]{1,20}$/.test(k) || ++n > 8) return err_('BAD_ALLOC', '투자 상품이 올바르지 않아요.');
     const v = Math.round(Number(a[k]));
     if (!(v >= 0) || v % INVEST_STEP) return err_('BAD_ALLOC', '투자 금액이 올바르지 않아요.');
+    if (v > INVEST_MAX) return err_('BAD_ALLOC', '한 상품에는 최대 ' + INVEST_MAX.toLocaleString() + '원까지 담을 수 있어요.');
     if (v) clean[k] = v; sum += v;
   }
   if (sum !== INVEST_BUDGET) return err_('BAD_ALLOC', '투자금 ' + INVEST_BUDGET.toLocaleString() + '원을 모두 나눠 담아야 해요.');
-  sheet_('invest').appendRow([id, f.w.nickname, JSON.stringify(clean), new Date()]);
+  const pred = Math.round(Number(p.predict));
+  if (!isFinite(pred) || pred < 0 || pred > 1000) return err_('BAD_PREDICT', '예측 수익률은 0 ~ 1000% 사이로 입력해 주세요.');
+  ensureHeader_('invest');
+  sheet_('invest').appendRow([id, f.w.nickname, JSON.stringify(clean), new Date(), pred]);
   return { ok: true };
 }
 function investBoard_(p) {
@@ -347,11 +358,15 @@ function investBoard_(p) {
   const out = { ok: true, count: rows.length, budget: INVEST_BUDGET, popular: pop, revealed: st.revealed };
   if (!st.revealed || !st.returns) return out;
   const R = st.returns;
+  const best = Math.max.apply(null, Object.keys(R).map(k => Number(R[k]) || 0)); // 가장 많이 오른 상품의 수익률
+  /* 순위: 최종 금액 → (같으면) 최고 수익률에 더 가깝게 예측 → (같으면) 먼저 투자 */
   const list = rows.map(r => {
     let v = 0; for (const k in r.alloc) v += r.alloc[k] * (1 + (Number(R[k]) || 0) / 100);
-    return { nickname: r.nickname, value: Math.round(v), ret: (v - INVEST_BUDGET) / INVEST_BUDGET * 100, t: r.t, alloc: r.alloc };
-  }).sort((a, b) => b.value - a.value || a.t - b.t);
-  out.returns = R;
+    const diff = r.predict == null ? Infinity : Math.abs(r.predict - best);
+    return { nickname: r.nickname, value: Math.round(v), ret: (v - INVEST_BUDGET) / INVEST_BUDGET * 100, t: r.t, alloc: r.alloc, predict: r.predict, diff: diff };
+  }).sort((a, b) => b.value - a.value || a.diff - b.diff || a.t - b.t);
+  list.forEach(x => { if (x.diff === Infinity) x.diff = null; });
+  out.returns = R; out.best = best;
   out.list = list.slice(0, Math.min(300, Number(p.limit) || 100));
   return out;
 }
