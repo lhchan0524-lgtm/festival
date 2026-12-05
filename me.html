@@ -3,16 +3,18 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>내 지갑 · 경제 게임 부스</title>
-<meta name="theme-color" content="#ff3b1f">
+<title>내 지갑 · 경제 카지노</title>
+<meta name="theme-color" content="#070505">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;600;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=202612031409">
+<link rel="stylesheet" href="css/style.css?v=202612052239">
 <style>
 /* 학생 휴대폰용 '내 지갑': 큰 가격표에 잔액, 아래에 게임별 남은 기회 */
 body{min-height:100vh}
-.mtop{background:var(--red);color:#fff;padding:18px 20px 64px;text-align:center}
+.mtop{background:linear-gradient(180deg,#171211,#070505);border-bottom:3px solid var(--gold);color:var(--ink);padding:18px 20px 64px;text-align:center}
+.mtop h1{background:linear-gradient(180deg,#fff1b8,#f2c14e 50%,#b8862a);-webkit-background-clip:text;background-clip:text;color:transparent}
+.mtop small{color:var(--sub)}
 .mtop h1{font-size:30px}
 .mtop small{opacity:.9}
 .mwrap{max-width:520px;margin:-50px auto 0;padding:0 16px 40px}
@@ -21,13 +23,15 @@ body{min-height:100vh}
 .mtag .who{font-weight:800;font-size:18px}
 .mtag .bal{font-family:"Black Han Sans",sans-serif;font-size:clamp(44px,14vw,64px);line-height:1.05;margin:8px 0 4px;white-space:nowrap;font-variant-numeric:tabular-nums}
 .mtag .chg{font-weight:800;font-size:17px}
-.mtag .chg.up{color:#0b6b3a}.mtag .chg.down{color:#b51a08}
+.mtag .chg.up{color:#0b6b3a}.mtag .chg.down{color:#a3141f}
+.mtag{background:linear-gradient(180deg,#ffe6a0,#f2c14e 60%,#d9a63a)!important;border:3px solid #7a5a14}
+.state{border-color:#b8892c!important}
 .mtag .rank{margin-top:10px;border-top:2px dashed rgba(0,0,0,.25);padding-top:10px;font-weight:800;font-size:18px}
 .games{list-style:none;margin:18px 0 0;padding:0;display:grid;gap:8px}
-.games li{display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--paper);border:2px solid var(--line);border-radius:14px;padding:14px 16px;font-weight:600}
+.games li{display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--paper);border:2px solid #b8892c;border-radius:14px;padding:14px 16px;font-weight:600}
 .games li b{white-space:nowrap}
 .games li.done b{color:var(--sub)}
-.games li.left b{color:var(--red2)}
+.games li.left b{color:var(--hi)}
 .mfoot{margin-top:16px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
 .mfoot .btn{min-height:48px;font-size:16px;padding:10px 18px}
 .state{background:var(--paper);border:2px solid var(--line);border-radius:18px;padding:28px 20px;text-align:center}
@@ -35,11 +39,11 @@ body{min-height:100vh}
 </style>
 </head>
 <body>
-<header class="mtop"><h1>내 지갑</h1><small>경제 게임 부스 · 보기 전용</small></header>
+<header class="mtop"><h1>내 지갑</h1><small>경제 카지노 · 보기 전용</small></header>
 <main class="mwrap" id="app" aria-live="polite"><div class="state"><p class="muted"><span class="spinner"></span>불러오는 중…</p></div></main>
 
-<script src="config.js?v=202612031409"></script>
-<script src="js/mock.js?v=202612031409"></script>
+<script src="config.js?v=202612052239"></script>
+<script src="js/mock.js?v=202612052239"></script>
 <script>
 {
   const $ = s => document.querySelector(s);

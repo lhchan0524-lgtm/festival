@@ -7,7 +7,8 @@
   let cfg = Object.assign({}, DEF, store.get('bj_cfg', {}));
   const SUITS = ['♠', '♥', '♦', '♣'], RANKS = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
   const LABEL = { hit: '한 장 더', stand: '멈춤', double: '추가 투자', surrender: '손절매', insure: '보험 가입', noinsure: '보험 안 함' };
-  const SUB = { hit: '히트', stand: '스탠드', double: '더블다운', surrender: '서렌더', insure: '인슈어런스', noinsure: '' };
+  const SUB = { hit: '히트 · 카드 1장 더 받기', stand: '스탠드 · 지금 점수로 승부', double: '더블다운 · 2배 걸고 1장만', surrender: '서렌더 · 절반 돌려받고 포기', insure: '인슈어런스 · 딜러 블랙잭 대비', noinsure: '그냥 진행해요' };
+  const STEPS = ['카드 확인', '베팅', '카드 대결', '결과'];
 
   /* ---------- 카드 ---------- */
   function newShoe() {
@@ -58,14 +59,15 @@
   let G = null, W = null, card = null;
   const render = h => { $('#bjBoard').innerHTML = h };
 
-  function table(note) {
+  function table(note, step = 2) {
     const hide = !G.reveal;
-    return `<div class="betbar"><span>${esc(W.nickname)} · ${esc(W.id)}번</span><span>베팅 ${won(G.bet)}원${G.ins ? ` · 보험 ${won(G.ins)}원` : ''}</span></div>
+    return `${F.flow(STEPS, step)}<div class="betbar"><span>${esc(W.nickname)} · ${esc(W.id)}번</span><span>베팅 ${won(G.bet)}원${G.ins ? ` · 보험 ${won(G.ins)}원` : ''}</span></div>
     <div class="felt">
       <div class="hand"><div class="who">딜러 <b>${handTotal(G.dealer, hide)}</b></div><div class="cards">${G.dealer.map((c, i) => cardHtml(c, hide && i === 1, i)).join('')}</div></div>
-      <div class="hand"><div class="who">${esc(W.nickname)} <b>${handTotal(G.player)}</b></div><div class="cards">${G.player.map((c, i) => cardHtml(c, false, i)).join('')}</div></div>
+      <div class="hand"><div class="who">나 (${esc(W.nickname)}) <b>${handTotal(G.player)}</b></div><div class="cards">${G.player.map((c, i) => cardHtml(c, false, i)).join('')}</div></div>
       <p class="fmsg">${note || ''}</p>
-    </div>`;
+    </div>
+    <div class="legend"><span><b>A</b> = 1 또는 11</span><span><b>J · Q · K</b> = 10</span><span>21을 넘으면 <b>버스트</b>(패배)</span><span>딜러는 <b>17 이상</b>이면 멈춰요</span></div>`;
   }
   const actBtn = (k, cls = '', dis = false) => `<button class="btn ${cls}" data-act="${k}" ${dis ? 'disabled' : ''}>${LABEL[k]}${SUB[k] ? `<small>${SUB[k]}</small>` : ''}</button>`;
 
@@ -86,12 +88,17 @@
     const act = store.get('bj_active', null);
     const lim = F.state.limits[BOOTH] || 1;
     render(`<div class="stage"><div>
-      <div class="kicker">게임 3 · 확률과 위험</div>
+      ${F.flow(STEPS, 0)}
+      <div class="kicker">게임 3 · 확률과 위험 · 한 사람당 ${lim}번</div>
       <h2 class="big">21을 넘기지 말고 딜러를 이겨라</h2>
-      <p class="lead">카드 합이 21에 가까운 쪽이 이겨요. 딜러는 16 이하면 무조건 한 장 더, 17 이상이면 멈춰요. 한 사람당 <b>${lim}번</b>까지 할 수 있어요.</p>
+      ${F.howto([
+        ['21에 가까우면 승리', '카드 숫자 합이 21에 더 가까운 쪽이 이겨요. 21을 넘으면 바로 패배(버스트)!'],
+        ['카드 점수', 'A는 1 또는 11, J·Q·K는 10, 나머지는 적힌 숫자 그대로예요.'],
+        ['한 장 더? 멈춤?', '카드를 더 받을지, 지금 점수로 승부할지 골라요.'],
+        ['딜러 규칙', '딜러는 16 이하면 무조건 한 장 더, 17 이상이면 멈춰요.']])}
       <ul class="odds"><li><b>×2</b>이기면</li><li><b>×2.5</b>블랙잭</li><li><b>×1</b>비기면</li><li><b>×0.5</b>손절매</li></ul>
       ${act ? `<div class="banner" style="margin:0 0 14px"><span>끝나지 않은 게임: ${esc(act.id)}번 ${esc(act.nickname)} · 걸린 돈 ${won(act.total)}원</span><button class="btn ghost" id="bjRefund">걸린 돈 돌려주기</button></div>` : ''}
-      <div class="field" style="margin-bottom:6px">참가 카드</div>
+      ${F.todo('운영진에게 <em>참가 카드</em>를 보여 주세요. QR을 찍으면 시작돼요.')}
       <div class="cardin" data-card="blackjack"></div>
       <div id="bjMsg">${note ? `<p class="okbox">${esc(note)}</p>` : ''}</div>
     </div><div class="felt idle"><div class="cards">${cardHtml({ r: 'A', s: '♠' }, false, 0)}${cardHtml({ r: 'K', s: '♥' }, false, 1)}</div><p class="fmsg">블랙잭이면 2.5배!</p></div></div>`);
@@ -122,10 +129,12 @@
     const presets = [5000, 10000, 20000, 30000, 50000, 100000].filter(v => v >= cfg.min && v <= max);
     let bet = 0;
     render(`<div class="stage"><div>
-      <div class="kicker">블랙잭 · 베팅 (남은 기회 ${W.left}번)</div>
-      <div class="wal"><span><b>${esc(W.nickname)}</b> <span class="muted">${esc(W.id)}번</span></span><span class="bal">${won(W.balance)}원</span></div>
-      <p class="muted" style="margin-top:0">게임 중에 <b>추가 투자</b>나 <b>보험 가입</b>을 하려면 지갑에 돈이 더 남아 있어야 해요.</p>
-      <div class="chips">${presets.map(v => `<button class="chip" data-b="${v}" aria-pressed="false">${won(v)}원</button>`).join('')}${max > (presets[presets.length - 1] || 0) ? `<button class="chip" data-b="${max}" aria-pressed="false">전부 ${won(max)}원</button>` : ''}</div>
+      ${F.flow(STEPS, 1)}
+      <div class="kicker">블랙잭 · 남은 기회 ${W.left}번</div>
+      <div class="wal"><span><b>${esc(W.nickname)}</b> <span class="muted">${esc(W.id)}번 · 내 돈</span></span><span class="bal">${won(W.balance)}원</span></div>
+      ${F.todo('칩을 눌러 <em>걸 금액</em>을 고르고 <em>베팅하고 카드 받기</em>를 누르세요.')}
+      ${F.coins(presets, max > (presets[presets.length - 1] || 0) ? max : 0)}
+      <p class="muted" style="margin-top:0">게임 중에 <b>추가 투자</b>나 <b>보험 가입</b>을 하려면 지갑에 돈이 조금 남아 있어야 해요.</p>
       <div class="money"><input id="bjBv" inputmode="numeric" autocomplete="off" placeholder="직접 입력" aria-label="베팅 금액"><span>원</span></div>
       <p class="muted" id="bjBmsg">${won(cfg.min)}원 ~ ${won(max)}원 · 1,000원 단위</p>
       <div id="bjErr"></div>
@@ -164,7 +173,7 @@
     const half = Math.floor(G.bet / 2);
     const can = W.balance >= half;
     render(`${table('딜러가 A를 보여 줬어요. 딜러가 블랙잭이면 베팅금을 잃어요.')}
-      <div class="decide"><p><b>보험에 가입할까요?</b> 보험료 ${won(half)}원을 내면, 딜러가 블랙잭일 때 보험금 ${won(half * 3)}원을 받아요. 아니면 보험료는 사라져요.</p>
+      <div class="decide">${F.todo('딜러가 <em>A</em>를 보여 줬어요. <em>보험에 가입할지</em> 골라요.')}<p>보험료 ${won(half)}원을 내면, 딜러가 블랙잭일 때 보험금 ${won(half * 3)}원을 받아요. 아니면 보험료는 사라져요.</p>
       <div class="btns">${actBtn('insure', 'red', !can)}${actBtn('noinsure')}</div>${can ? '' : '<p class="muted">지갑 잔액이 보험료보다 적어 가입할 수 없어요.</p>'}<div id="bjActMsg"></div></div>`);
     bind(async k => {
       G.log.push({ kind: 'ins', choice: k, best: 'noinsure', sit: '딜러가 A를 보여 줌' });
@@ -184,9 +193,10 @@
   function playPhase(note) {
     const v = value(G.player);
     const canDbl = G.first && W.balance >= G.bet;
-    render(`${table(note || (G.first ? '어떻게 할까요?' : '한 장 더 받을까요?'))}
-      <div class="decide"><div class="btns acts">${actBtn('hit', 'red')}${actBtn('stand')}${G.first ? actBtn('double', '', !canDbl) + actBtn('surrender', 'ghost') : ''}</div>
-      ${G.first ? `<p class="muted">추가 투자: 베팅을 ${won(G.bet)}원 더 걸고 카드 딱 한 장만 받아요${canDbl ? '' : ' (잔액 부족)'} · 손절매: 지금 포기하고 베팅금 절반을 돌려받아요</p>` : ''}<div id="bjActMsg"></div></div>`);
+    render(`${table(note || '')}
+      <div class="decide">${F.todo(`지금 내 점수는 <em>${esc(handTotal(G.player))}</em>. ${G.first ? '아래 버튼 중 하나를 골라요.' : '<em>한 장 더</em> 받을까요, <em>멈출까요</em>?'}`)}
+      <div class="btns acts">${actBtn('hit', 'red')}${actBtn('stand')}${G.first ? actBtn('double', '', !canDbl) + actBtn('surrender', 'ghost') : ''}</div>
+      ${G.first && !canDbl ? `<p class="muted">추가 투자는 베팅금(${won(G.bet)}원)만큼 지갑에 더 있어야 해서 지금은 할 수 없어요.</p>` : ''}<div id="bjActMsg"></div></div>`);
     bind(async k => {
       const sit = `내 카드 ${handTotal(G.player)} · 딜러 공개 카드 ${G.dealer[0].r}`;
       G.log.push({ kind: 'play', choice: k, best: best(G.player, G.dealer[0], G.first), sit });
@@ -259,7 +269,7 @@
     const log = store.get('bj_log', []); log.unshift({ id: W.id, n: W.nickname, bet: P.staked, pay: P.total, o: P.outcome, t: Date.now() }); store.set('bj_log', log.slice(0, 500));
     drawLog();
     const good = G.log.filter(x => x.choice === x.best).length;
-    render(`${table(note)}
+    render(`${table(note, 3)}
     <div class="payout"><div class="lab">${esc(P.outcome)} · 지갑에 들어갈 돈</div><div class="amt">${won(P.total)}원</div>
       <p>건 돈 ${won(P.staked)}원${G.ins ? ` (보험료 ${won(G.ins)}원 포함)` : ''} · 손익 <b>${sign(net)}원</b>${P.insPay ? ` · 보험금 ${won(P.insPay)}원` : ''}</p><p id="bjPay"><span class="spinner"></span>지갑에 넣는 중…</p></div>
     ${G.log.length ? `<h3 style="font-size:22px;margin:4px 0 8px">내 선택은 합리적이었을까?</h3>

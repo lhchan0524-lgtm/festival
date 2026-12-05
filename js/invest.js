@@ -5,16 +5,22 @@
   const S = window.INVEST;
   const PK = S.products.map(p => p.key), PN = Object.fromEntries(S.products.map(p => [p.key, p.name]));
   let card = null, alloc = null, who = null, predict = null;
+  const STEPS = ['카드 확인', '나눠 담기', '수익률 예측', '완료'];
   const pctTxt = v => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(1) + '%';
   const newsHtml = () => `<div class="news">${S.news.map((n, i) => `<article><small>가상 뉴스 ${i + 1}</small><h3>${esc(n.h)}</h3><p>${esc(n.b)}</p></article>`).join('')}</div>`;
 
   function intro(note) {
     alloc = null; who = null;
-    $('#ivBoard').innerHTML = `<div class="kicker">게임 4 · 마무리 이벤트 · 지갑 돈과 상관없어요</div>
+    $('#ivBoard').innerHTML = `${F.flow(STEPS, 0)}<div class="kicker">게임 4 · 마무리 이벤트 · 지갑 돈은 쓰지 않아요</div>
       <h2 class="big">${esc(S.title)}</h2>
-      <p class="lead">아래 뉴스를 읽고, <b>가상 투자금 ${won(S.budget)}원</b>을 상품에 나눠 담으세요. <b>한 상품에는 최대 ${won(S.maxShare)}원</b>까지만 담을 수 있어요(분산투자). 마지막으로 가장 많이 오를 상품의 수익률도 예측해요. 결과는 <b>축제가 끝날 때</b> 공개하고, 수익률 1등에게는 특별 상품이 있어요.</p>
+      ${F.howto([
+        ['뉴스 읽기', '아래 가상 뉴스를 읽고 어떤 상품이 오를지 생각해요.'],
+        [`${won(S.budget / 10000)}만 원 나눠 담기`, `가상 투자금을 상품에 나눠 담아요. 한 상품엔 최대 ${won(S.maxShare / 10000)}만 원!`],
+        ['수익률 예측', '가장 많이 오를 상품이 몇 % 오를지 예측해요.'],
+        ['결과는 축제 끝에', '수익률 1등에게 특별 상품이 있어요.']])}
       ${newsHtml()}
-      <div class="field" style="margin:16px 0 6px">참가 카드</div>
+      <div style="height:16px"></div>
+      ${F.todo('뉴스를 다 읽었으면 운영진에게 <em>참가 카드</em>를 보여 주세요.')}
       <div class="cardin" data-card="invest"></div>
       <div id="ivMsg">${note ? `<p class="okbox">${esc(note)}</p>` : ''}</div>`;
     card = F.cardInput('invest', lookup);
@@ -35,8 +41,9 @@
   /* 배분 화면: 상품마다 슬라이더(10만 원 단위, 최대 70만 원) + '남은 돈 전부' 버튼. 다시 그리지 않고 값만 바꿔서 끌기가 끊기지 않게 */
   function allocScreen() {
     const N = S.maxShare / S.step, CAP = S.maxShare;
-    $('#ivBoard').innerHTML = `<div class="kicker">모의투자 · ${esc(who.nickname)} · ${esc(who.id)}번</div>
+    $('#ivBoard').innerHTML = `${F.flow(STEPS, 1)}<div class="kicker">모의투자 · ${esc(who.nickname)} · ${esc(who.id)}번</div>
       <h2 class="big">${esc(S.title)}</h2>
+      ${F.todo(`막대를 끌어 <em>${won(S.budget / 10000)}만 원</em>을 나눠 담으세요. 남은 투자금이 <em>0원</em>이 되면 다음으로!`)}
       <details class="newsfold"><summary>뉴스 다시 보기</summary>${newsHtml()}</details>
       <div class="quick"><span class="muted">한 상품에 최대 ${won(CAP)}원 · 분산투자 규칙</span><button class="chip" data-clear>모두 비우기</button></div>
       <div class="alloc">${S.products.map(p => `<div class="arow" data-row="${p.key}">
@@ -55,7 +62,7 @@
       PK.forEach(k => {
         const r = document.querySelector(`[data-r="${k}"]`);
         r.value = alloc[k] / S.step;
-        r.style.setProperty('--p', (alloc[k] / S.budget * 100) + '%');
+        r.style.setProperty('--p', (alloc[k] / CAP * 100) + '%'); // 막대 끝 = 최대 70만 원
         document.querySelector(`[data-val="${k}"]`).textContent = won(alloc[k]) + '원';
         document.querySelector(`[data-rest="${k}"]`).disabled = left <= 0 || alloc[k] >= CAP;
         document.querySelector(`[data-row="${k}"]`).classList.toggle('on', alloc[k] > 0);
@@ -77,8 +84,9 @@
 
   /* 예측 화면: 동점일 때 순위를 가르는 질문 (키패드로 % 입력) */
   function predictScreen() {
-    $('#ivBoard').innerHTML = `<div class="kicker">모의투자 · ${esc(who.nickname)} · ${esc(who.id)}번 · 마지막 질문</div>
+    $('#ivBoard').innerHTML = `${F.flow(STEPS, 2)}<div class="kicker">모의투자 · ${esc(who.nickname)} · ${esc(who.id)}번 · 마지막 질문</div>
       <h2 class="big">${esc(S.predict)}</h2>
+      ${F.todo('키패드로 숫자를 넣고 <em>이대로 투자하기</em>를 누르세요.')}
       <p class="lead">수익률이 같은 사람이 여럿이면, 실제로 가장 많이 오른 상품의 수익률에 <b>더 가깝게 예측한 사람</b>이 위로 가요.</p>
       <div class="wal"><span>내 투자</span><span class="muted" style="text-align:right">${esc(summary(alloc))}</span></div>
       <div class="money"><input id="ivPred" inputmode="none" autocomplete="off" placeholder="0" aria-label="예측 수익률"><span>%</span></div>

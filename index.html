@@ -3,23 +3,23 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>경제 게임 부스</title>
-<meta name="theme-color" content="#ff3b1f">
+<title>경제 카지노 · 경제 게임 부스</title>
+<meta name="theme-color" content="#070505">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="경제 부스">
+<meta name="apple-mobile-web-app-title" content="경제 카지노">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;600;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=202612031409">
+<link rel="stylesheet" href="css/style.css?v=202612052239">
 </head>
 <body>
 <header class="top">
   <div class="row">
-    <div><h1>경제 게임 부스</h1><small>입장 시 <b id="startAmt">100,000원</b> 지갑 지급 · 게임으로 불린 돈만큼 상품을 받아 가세요</small></div>
+    <div><h1>경제 카지노<span class="suits" aria-hidden="true"><i>♠</i><i>♥</i><i>♣</i><i>♦</i></span></h1><small>입장하면 <b id="startAmt">100,000원</b> · 불린 돈만큼 상품을 받아 가세요</small></div>
     <div class="who"><button class="drawerbtn hide" id="drawerBtn" aria-expanded="false">부스 기록</button><span class="pill hide" id="lockPill"></span><span class="pill" id="connPill">연결 확인 중</span><button class="gear" id="pinBtn">PIN 입력</button><button class="gear" id="openSet">운영자 설정</button></div>
   </div>
   <nav id="nav">
@@ -44,7 +44,7 @@
         <div class="kicker">입구 · 지갑 발급</div>
         <h2 class="big">참가 카드에 지갑을 만들어 주세요</h2>
         <p class="lead">카드의 QR을 찍거나 번호를 입력하고, 참가자의 닉네임을 적으면 <b class="startTxt">100,000원</b>이 들어간 지갑이 만들어져요.</p>
-        <div class="field" style="margin-bottom:6px">참가 카드 번호</div>
+        <div class="todo" role="status"><b>지금 할 일</b><span>카드 <em>QR</em>을 찍고 <em>닉네임</em>을 쓴 다음 <em>지갑 발급</em>을 누르세요. 카드 뒷면 닉네임 칸에도 적게 해 주세요.</span></div>
         <div class="cardin" data-card="entry"></div>
         <label class="field">닉네임 (명예의 전당에 표시돼요)<input id="enNick" maxlength="12" placeholder="예: 2학년 3반 민지" autocomplete="off"></label>
         <div id="enMsg"></div>
@@ -107,7 +107,7 @@
         <div class="kicker">출구 · 최종 정산</div>
         <h2 class="big">얼마를 벌어 왔나요?</h2>
         <p class="lead">카드를 찍으면 지갑 잔액과 수익률, 받을 상품이 나와요. 정산을 확정하면 그 카드로는 더 이상 게임을 할 수 없어요.</p>
-        <div class="field" style="margin-bottom:6px">참가 카드 번호</div>
+        <div class="todo" role="status"><b>지금 할 일</b><span>카드 <em>QR</em>을 찍고, 나온 금액과 상품을 확인한 뒤 <em>정산 확정</em>을 누르세요. 카드는 걷어 주세요.</span></div>
         <div class="cardin" data-card="settle"></div>
         <div id="stBox"></div>
         <h3 style="font-size:22px;margin:22px 0 8px">상품 기준</h3>
@@ -252,19 +252,19 @@
   <p class="muted" id="setMsg" aria-live="polite"></p>
 </form></dialog>
 
-<script src="config.js?v=202612031409"></script>
-<script src="js/anchor-items.js?v=202612031409"></script>
-<script src="js/vendor/jsQR.js?v=202612031409"></script>
-<script src="js/core.js?v=202612031409"></script>
-<script src="js/mock.js?v=202612031409"></script>
-<script src="js/entry.js?v=202612031409"></script>
-<script src="js/anchor.js?v=202612031409"></script>
-<script src="js/blackjack.js?v=202612031409"></script>
-<script src="js/invest-scenario.js?v=202612031409"></script>
-<script src="js/invest.js?v=202612031409"></script>
-<script src="js/settle.js?v=202612031409"></script>
-<script src="js/admin.js?v=202612031409"></script>
-<script src="js/phone.js?v=202612031409"></script>
-<script src="js/main.js?v=202612031409"></script>
+<script src="config.js?v=202612052239"></script>
+<script src="js/anchor-items.js?v=202612052239"></script>
+<script src="js/vendor/jsQR.js?v=202612052239"></script>
+<script src="js/core.js?v=202612052239"></script>
+<script src="js/mock.js?v=202612052239"></script>
+<script src="js/entry.js?v=202612052239"></script>
+<script src="js/anchor.js?v=202612052239"></script>
+<script src="js/blackjack.js?v=202612052239"></script>
+<script src="js/invest-scenario.js?v=202612052239"></script>
+<script src="js/invest.js?v=202612052239"></script>
+<script src="js/settle.js?v=202612052239"></script>
+<script src="js/admin.js?v=202612052239"></script>
+<script src="js/phone.js?v=202612052239"></script>
+<script src="js/main.js?v=202612052239"></script>
 </body>
 </html>

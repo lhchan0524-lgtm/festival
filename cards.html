@@ -53,7 +53,7 @@ select{font:inherit;border:2px solid #ecd9d1;border-radius:12px;padding:10px 12p
     <label>관리자 PIN<input id="pin" type="password" inputmode="numeric" autocomplete="off" style="width:140px"></label>
     <label>시작 번호<input id="from" inputmode="numeric" value="1"></label>
     <label>장수<input id="count" inputmode="numeric" value="200"></label>
-    <label>카드 제목<input id="title" value="경제 게임 부스" style="width:220px"></label>
+    <label>카드 제목<input id="title" value="경제 카지노" style="width:220px"></label>
     <label>카드 크기<select id="size"><option value="80x48" selected>80 × 48mm · 사방 약 3mm 여백 (추천, 비뚤어져도 티 덜 남)</option><option value="84x52.4">84 × 52.4mm · 사방 0.8mm 여백</option><option value="85.6x54">85.6 × 54mm · 공카드와 똑같이 (정확히 재단할 때만)</option></select></label>
     <label>배치<select id="gap"><option value="3">카드 사이 3mm 띄우기 (가위·재단기로 자르기)</option><option value="0">붙여서 배치</option></select></label>
     <label style="flex-direction:row;align-items:center;gap:8px;min-height:48px"><input type="checkbox" id="cut" checked style="width:22px;height:22px">자르는 선 표시</label>
@@ -64,9 +64,9 @@ select{font:inherit;border:2px solid #ecd9d1;border-radius:12px;padding:10px 12p
   <p class="muted" id="info"></p>
 </div>
 <div class="sheet" id="sheet"></div>
-<script src="config.js?v=202612031418"></script>
-<script src="js/mock.js?v=202612031418"></script>
-<script src="js/vendor/qrcode.js?v=202612031418"></script>
+<script src="config.js?v=202612052239"></script>
+<script src="js/mock.js?v=202612052239"></script>
+<script src="js/vendor/qrcode.js?v=202612052239"></script>
 <script>
 {
   const $ = s => document.querySelector(s);
@@ -88,7 +88,7 @@ select{font:inherit;border:2px solid #ecd9d1;border-radius:12px;padding:10px 12p
   async function make() {
     const from = Math.max(1, parseInt($('#from').value, 10) || 1);
     const count = Math.min(1000, Math.max(1, parseInt($('#count').value, 10) || 1));
-    const title = $('#title').value.trim() || '경제 게임 부스';
+    const title = $('#title').value.trim() || '경제 카지노';
     const pin = $('#pin').value.trim();
     if (!pin) { $('#info').textContent = '관리자 PIN을 입력해 주세요.' + (mock ? ' (연습 모드: 0000)' : ''); return false; }
     $('#info').textContent = '확인 코드를 받아 오는 중…';

@@ -1,15 +1,15 @@
 /*
-VOICE: 축제 부스의 신나는 가판대, 하지만 돈 계산은 정확하게
-IDEA: 시장 가격표(세일 태그), 환전소 창구, 그리고 금빛 시상대
-PICTURE: 흔들리는 앵커 가격표 / 명예의 전당의 1·2·3위 시상대
-COLOUR and TYPE: 세일 레드 #ff3b1f, 흰 종이, 검정 잉크, 노란 강조 #ffe14d / Black Han Sans + Noto Sans KR
-LAYOUT: 상단 게임 탭, 가운데 게임판, 오른쪽 기록. 명예의 전당은 전체 화면 전광판
+VOICE: 축제 속 작은 카지노. 화려하지만 학생이 한눈에 따라 할 수 있게, 안내는 크고 분명하게
+IDEA: 카지노 테이블 — 초록 펠트, 금색 테두리(레일), 칩, 트럼프 카드, 잭팟 전광판
+PICTURE: 펠트 테이블 위 게임판, 칩 모양 베팅 버튼, 전구 테두리의 명예의 전당
+COLOUR and TYPE: 펠트 그린 #0f4a34, 금 #f2c14e, 칩 레드 #d8263c, 크림 글자 #fbf3df / Black Han Sans + Noto Sans KR
+LAYOUT: 위쪽 검은 간판과 탭, 가운데 펠트 게임판(단계 표시 → 지금 할 일 → 게임), 명예의 전당은 전체 화면 전광판
 */
-:root{color-scheme:light dark;
---bg:light-dark(#fff6f0,#1a0d0a);--paper:light-dark(#ffffff,#2a1713);--ink:light-dark(#1a1110,#fbeee8);
---sub:light-dark(#6b5650,#c9ada4);--red:#ff3b1f;--red2:light-dark(#d92a10,#ff6a50);--hi:#ffe14d;--line:light-dark(#ecd9d1,#4a2d26);
---ok:light-dark(#0b7a43,#4fd18b);--bad:light-dark(#c21d0b,#ff7a66)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root{color-scheme:dark;
+--page:#07130e;--bg:#0b3a29;--paper:#0f4a34;--ink:#fbf3df;--sub:#b9d2c3;
+--red:#d8263c;--red2:#f2c14e;--hi:#f2c14e;--gold:#e2b54a;--gold2:#9c7420;--line:rgba(242,193,78,.28);
+--ok:#8af0b0;--bad:#ff9a9a}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3{font-family:"Black Han Sans","Noto Sans KR",sans-serif;font-weight:400;line-height:1.05;text-wrap:balance;margin:0}
@@ -163,8 +163,8 @@ body.hallmode .top,body.hallmode main{display:none}
 .wal{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;background:var(--bg);border:2px solid var(--line);border-radius:14px;padding:12px 16px;margin-bottom:14px}
 .wal b{font-size:20px}
 .wal .bal{font-family:"Black Han Sans",sans-serif;font-size:28px;white-space:nowrap;font-variant-numeric:tabular-nums}
-.err{background:light-dark(#ffe7e2,#4a1a12);color:var(--bad);border-radius:12px;padding:12px 14px;font-weight:600;margin:0 0 12px}
-.okbox{background:light-dark(#e3f6ea,#123a24);color:var(--ok);border-radius:12px;padding:12px 14px;font-weight:600;margin:0 0 12px}
+.err{background:rgba(255,90,90,.14);border:1px solid rgba(255,140,140,.45);color:#ffc2c2;border-radius:12px;padding:12px 14px;font-weight:600;margin:0 0 12px}
+.okbox{background:rgba(138,240,176,.12);border:1px solid rgba(138,240,176,.45);color:#b9f7cf;border-radius:12px;padding:12px 14px;font-weight:600;margin:0 0 12px}
 .spinner{display:inline-block;width:18px;height:18px;border:3px solid currentColor;border-right-color:transparent;border-radius:50%;animation:rot .8s linear infinite;vertical-align:-3px;margin-right:8px}
 @keyframes rot{to{transform:rotate(360deg)}}
 .scan{position:relative;background:#000;border-radius:16px;overflow:hidden;aspect-ratio:1/1;max-height:60vh;margin:0 auto 12px}
@@ -271,3 +271,142 @@ body:not(.locked) .unlockbtn{display:none}
 .mockbar{position:sticky;top:0;z-index:70;background:repeating-linear-gradient(45deg,#ffe14d 0 14px,#ffd21a 14px 28px);color:#1a1110;font-weight:600;font-size:14px;padding:8px max(4vw,16px);display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center}
 .mockbar a{margin-left:auto;color:#1a1110;font-weight:800;background:#fff;border-radius:999px;padding:6px 12px;text-decoration:none}
 body.hallmode .mockbar{position:fixed;top:0;left:0;right:0;z-index:70}
+
+
+/* ================= 카지노 테마 ================= */
+body{background:var(--page) radial-gradient(1400px 700px at 50% -15%,#17583f 0%,#0c2a1f 45%,#07130e 100%) fixed;color:var(--ink)}
+/* 간판 */
+.top{background:linear-gradient(180deg,#171211 0%,#070505 100%);color:var(--ink);padding:14px max(4vw,16px) 12px;border-bottom:3px solid var(--gold);box-shadow:0 6px 0 rgba(0,0,0,.35),inset 0 -1px 0 rgba(255,230,160,.25)}
+.top h1{font-size:clamp(28px,4vw,44px);background:linear-gradient(180deg,#fff1b8 0%,#f2c14e 45%,#b8862a 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 2px 0 rgba(0,0,0,.6));letter-spacing:.5px}
+.top h1 .suits{font-family:"Noto Sans KR",sans-serif;font-size:.5em;vertical-align:.35em;margin-left:10px;letter-spacing:4px;-webkit-text-fill-color:initial;background:none;color:var(--gold)}
+.top h1 .suits i{font-style:normal}.top h1 .suits i:nth-child(2n){color:#e5394e}
+.top small{color:var(--sub);opacity:1}
+.top small b{color:var(--hi)}
+.gear,.pill{background:rgba(255,255,255,.07);color:var(--ink);border:1px solid var(--line)}
+.pill.warn{background:var(--hi);color:#1a1307;border-color:var(--hi)}
+nav{gap:8px;margin-top:14px;padding-bottom:2px}
+nav a{border-radius:999px;background:rgba(255,255,255,.06);border:1px solid var(--line);color:var(--ink);padding:10px 18px}
+nav a[aria-current]{background:linear-gradient(180deg,#ffe08a,#e2b54a);color:#1a1307;border-color:#ffe08a;box-shadow:0 0 0 3px rgba(242,193,78,.2)}
+nav a .tag{background:rgba(255,255,255,.14)}
+.drawerbtn{background:var(--hi);color:#1a1307}
+/* 펠트 테이블 패널 */
+.card{background:radial-gradient(130% 100% at 50% 0%,#17694a 0%,#0f4a34 55%,#0b3a29 100%);border:3px solid #b8892c;border-radius:24px;box-shadow:inset 0 0 0 2px rgba(0,0,0,.35),inset 0 0 0 7px rgba(242,193,78,.10),0 22px 44px -22px rgba(0,0,0,.8)}
+.kicker{color:var(--hi);letter-spacing:.2px}
+.big,.qtitle{color:#fff8e6;text-shadow:0 2px 0 rgba(0,0,0,.35)}
+.lead{color:var(--sub)}
+/* 버튼 */
+.btn{background:var(--ink);color:#10241b;box-shadow:0 4px 0 rgba(0,0,0,.35)}
+.btn.red{background:linear-gradient(180deg,#ef3a52 0%,#c4182f 100%);color:#fff;box-shadow:inset 0 0 0 2px rgba(255,214,120,.55),0 4px 0 #6d0b18}
+.btn.ghost{background:rgba(0,0,0,.18);border:2px solid var(--line);color:var(--ink);box-shadow:none}
+.btn:disabled{opacity:.35}
+.money{border-color:var(--hi);background:#082d20}
+.money input{color:#fff8e6}
+.money span{color:var(--hi)}
+.field input,.field textarea,select{background:#082d20;border-color:var(--line);color:var(--ink)}
+.chip{background:rgba(0,0,0,.2);border-color:var(--line);color:var(--ink)}
+.chip[aria-pressed=true]{background:var(--hi);color:#1a1307;border-color:var(--hi)}
+.wal{background:rgba(0,0,0,.25);border-color:var(--line)}
+.wal .bal{color:var(--hi)}
+.sum div,.stats div,.odds li,.tiers li{background:rgba(0,0,0,.25)}
+.odds li b{color:var(--hi)}
+.odds li.me,.tiers li.me{background:var(--hi);color:#1a1307}
+.odds li.me b{color:#1a1307}
+.qkind{background:var(--hi);color:#1a1307}
+.steps i{background:rgba(255,255,255,.15)}.steps i.on{background:var(--hi)}.steps i.done{background:var(--ok)}
+.betbar{background:rgba(0,0,0,.25);border-radius:12px;padding:8px 14px}
+.betbar span:last-child{color:var(--hi)}
+th{color:var(--sub)}
+/* 잭팟 금판 */
+.payout{background:linear-gradient(180deg,#ffe6a0 0%,#f2c14e 55%,#d9a63a 100%);color:#1a1307;border:3px solid #7a5a14;box-shadow:inset 0 2px 0 rgba(255,255,255,.6),0 10px 24px -12px rgba(0,0,0,.7)}
+.explain{background:linear-gradient(180deg,#6a1424,#4a0d19);border:2px solid #b8892c;color:#fbeadb}
+.explain h3{color:var(--hi)}
+.explain .meter{background:rgba(255,255,255,.18)}
+.banner{background:var(--hi);color:#1a1307}
+.ptag{background:linear-gradient(180deg,#ffe6a0,#f2c14e);box-shadow:0 14px 0 -4px rgba(0,0,0,.3),0 26px 40px -18px rgba(0,0,0,.8)}
+.tagwrap svg.string{color:#e8d9b0}
+.news article{background:rgba(0,0,0,.25);border-color:var(--line);border-left-color:var(--red)}
+.news small{color:var(--hi)}
+.news p{color:var(--sub)}
+.risk{background:var(--ink);color:#10241b}
+.numpad button{background:#0a3324;border-color:var(--line);color:var(--ink);box-shadow:0 3px 0 rgba(0,0,0,.35)}
+.numpad .fn{background:#082a1e;color:var(--sub)}
+.numpad .ok{background:linear-gradient(180deg,#ef3a52,#c4182f);border-color:#ff8090;color:#fff}
+.numpad button:active{background:var(--hi);color:#1a1307}
+.aslide input[type=range]{background:linear-gradient(90deg,var(--hi) var(--p,0%),rgba(255,255,255,.15) var(--p,0%))}
+.aslide input[type=range]::-webkit-slider-thumb{border-color:var(--hi);background:#fff8e6}
+.arow.on{border-color:var(--hi)}
+.ticks{color:var(--sub)}
+dialog{background:#0f3f2d;color:var(--ink);border:3px solid #b8892c}
+dialog::backdrop{background:rgba(0,0,0,.65)}
+.scrim{background:rgba(0,0,0,.5)}
+.log li{border-color:var(--line)}
+/* 블랙잭 테이블: 패널 안의 더 짙은 펠트 + 나무 레일 */
+.felt{background:radial-gradient(120% 90% at 50% 0%,#1a6b47 0%,#0d4a31 60%,#083a26 100%);border:8px solid #5b3218;box-shadow:inset 0 0 0 2px #c9a24a,inset 0 0 30px rgba(0,0,0,.45),0 18px 30px -18px rgba(0,0,0,.6)}
+.felt .who b{font-size:22px;background:rgba(0,0,0,.4);color:var(--hi);padding:2px 12px}
+.felt .fmsg{color:var(--hi)}
+.pc.back{background:repeating-linear-gradient(45deg,#c4182f 0 7px,#8f0f22 7px 14px);border:4px solid #fff8e6}
+
+/* ---- 이해를 돕는 안내 ---- */
+.flow{list-style:none;display:flex;gap:6px;margin:0 0 16px;padding:0}
+.flow li{flex:1 1 0;display:flex;align-items:center;gap:8px;padding:7px 12px 7px 7px;border-radius:999px;background:rgba(0,0,0,.28);color:var(--sub);font-weight:700;font-size:14px;white-space:nowrap;overflow:hidden}
+.flow li b{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.12);flex:none;font-size:14px}
+.flow li span{overflow:hidden;text-overflow:ellipsis}
+.flow li.on{background:var(--hi);color:#1a1307}
+.flow li.on b{background:#1a1307;color:var(--hi)}
+.flow li.done{color:var(--ink)}
+.flow li.done b{background:var(--ok);color:#06231a}
+@media(max-width:640px){.flow li:not(.on) span{display:none}.flow li:not(.on){flex:none}}
+.todo{display:flex;gap:12px;align-items:center;background:rgba(0,0,0,.3);border:2px solid var(--hi);border-radius:16px;padding:12px 16px;margin:0 0 16px;font-size:clamp(17px,1.8vw,20px);font-weight:700;line-height:1.4;color:#fff8e6}
+.todo>b{background:var(--hi);color:#1a1307;border-radius:8px;padding:4px 10px;font-size:14px;white-space:nowrap;flex:none}
+.todo em{font-style:normal;color:var(--hi)}
+.howto{list-style:none;padding:0;margin:0 0 16px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:10px}
+.howto li{display:flex;gap:10px;align-items:flex-start;background:rgba(0,0,0,.24);border:1px solid var(--line);border-radius:14px;padding:12px}
+.howto li>i{font-style:normal;width:34px;height:34px;border-radius:50%;flex:none;display:grid;place-items:center;font-family:"Black Han Sans",sans-serif;font-size:17px;color:#fff;background:radial-gradient(circle,#d8263c 0 55%,#fff 55% 62%,#d8263c 62%);box-shadow:0 2px 0 rgba(0,0,0,.4)}
+.howto b{display:block;font-size:16px;color:#fff8e6;line-height:1.3}
+.howto span{display:block;color:var(--sub);font-size:14px;line-height:1.45;margin-top:2px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px;color:var(--sub);margin:-4px 0 14px}
+.legend b{color:var(--hi)}
+/* 카지노 칩 베팅 버튼 */
+.chips.coins{gap:12px;margin:4px 0 14px}
+.chip.coin{--cc:#2a6fdb;--ct:#fff;width:clamp(68px,8vw,84px);height:clamp(68px,8vw,84px);min-height:0;padding:0;border-radius:50%;border:0;display:grid;place-items:center;align-content:center;font-family:"Black Han Sans",sans-serif;font-size:clamp(18px,2vw,22px);line-height:1;color:var(--ct);
+  background:radial-gradient(circle,var(--cc) 0 50%,rgba(255,255,255,.9) 50% 54%,var(--cc) 54% 66%,transparent 66%),repeating-conic-gradient(var(--cc) 0 22.5deg,rgba(255,255,255,.92) 22.5deg 45deg);
+  box-shadow:0 5px 0 rgba(0,0,0,.45),inset 0 0 0 3px rgba(0,0,0,.18);transition:transform .12s ease,box-shadow .12s ease}
+.chip.coin small{display:block;font-family:"Noto Sans KR",sans-serif;font-weight:800;font-size:11px;margin-top:2px;opacity:.9}
+.chip.coin[aria-pressed=true]{transform:translateY(-8px);box-shadow:0 13px 0 -2px rgba(0,0,0,.4),0 0 0 4px var(--hi),0 0 22px rgba(242,193,78,.7);background:radial-gradient(circle,var(--cc) 0 50%,rgba(255,255,255,.9) 50% 54%,var(--cc) 54% 66%,transparent 66%),repeating-conic-gradient(var(--cc) 0 22.5deg,rgba(255,255,255,.92) 22.5deg 45deg)}
+.coin.c5{--cc:#ece6d4;--ct:#7a1020}.coin.c10{--cc:#2a6fdb}.coin.c20{--cc:#1f9d55}.coin.c30{--cc:#e07a1f}.coin.c50{--cc:#1b1b1b}.coin.c100{--cc:#7b3fbf}.coin.call{--cc:#d4a72c;--ct:#1a1307}
+@media(prefers-reduced-motion:reduce){.chip.coin{transition:none}}
+
+/* ---- 전광판(명예의 전당·결과 발표): 전구 테두리 ---- */
+body.hallmode{background:#050a08}
+.bscreen{position:relative;background:radial-gradient(120% 70% at 50% 0%,#1d6446 0%,#0b2c1f 50%,#050a08 100%);color:#fff8e6}
+.bscreen::before{content:"";position:absolute;inset:8px;border-radius:26px;border:7px dotted #f2c14e;filter:drop-shadow(0 0 6px rgba(242,193,78,.9));pointer-events:none;animation:bulbs 1.6s steps(2) infinite}
+@keyframes bulbs{50%{border-color:#fff1b8}}
+@media(prefers-reduced-motion:reduce){.bscreen::before{animation:none}}
+.bscreen h1{background:linear-gradient(180deg,#fff1b8 0%,#f2c14e 50%,#b8862a 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 3px 0 rgba(0,0,0,.6))}
+.bscreen .hstats div{background:rgba(0,0,0,.35);border:1px solid rgba(242,193,78,.35)}
+.bscreen .hstats b{color:var(--hi)}
+.hwrap{border-top-color:rgba(242,193,78,.45)}
+.hlist li{border-bottom-color:rgba(242,193,78,.18)}
+.hfoot button,.hfoot a{background:rgba(0,0,0,.35);border:1px solid rgba(242,193,78,.35)}
+.rvb>div{background:rgba(0,0,0,.35)}
+.mockbar{color:#1a1307}
+
+/* 간판을 한 줄로: 패드 가로 화면에서 게임판 공간 확보 */
+.top{padding:10px max(3vw,14px) 10px}
+.top .row{align-items:center;flex-wrap:nowrap}
+.top .row>div:first-child{flex:none}
+.top h1{font-size:clamp(24px,2.8vw,36px)}
+.top small{font-size:13px;margin-top:2px;white-space:nowrap}
+.top .who{justify-content:flex-end;gap:6px}
+.top .who .gear,.top .who .pill,.top .who .drawerbtn{min-height:38px;padding:7px 12px;font-size:13px}
+nav{margin-top:10px}
+nav a{padding:8px 15px;font-size:15px}
+@media(max-width:860px){.top .row{flex-wrap:wrap}.top small{white-space:normal}}
+.qtitle .qkind{vertical-align:.3em;margin:0 10px 0 0;font-family:"Noto Sans KR",sans-serif;font-size:14px}
+.todo{padding:10px 14px;margin-bottom:14px}
+.flow{margin-bottom:12px}
+.betbar{margin-bottom:10px}
+/* 패드 가로(세로 높이가 낮은 화면): 여백과 키패드를 조금 줄여 한 화면에 */
+main{padding-top:clamp(14px,2vw,26px)}
+.card{padding:clamp(16px,2.4vw,28px)}
+@media(max-height:900px){.numpad button{min-height:52px}.numpad.compact button{min-height:48px}.big{margin:4px 0 8px}}

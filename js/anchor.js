@@ -32,6 +32,7 @@
   const qName = Q => Q.parts.map(p => p.name + (p.q > 1 ? ` × ${p.q}` : '')).join(' + ');
 
   let G = null, W = null, card = null;
+  const STEPS = ['카드 확인', '베팅', '가격 맞히기', '결과'];
   const render = h => { $('#board').innerHTML = h };
   const tag = (Q, num) => `<div class="tagwrap"><svg class="string" viewBox="0 0 120 70" aria-hidden="true"><path d="M10 2 Q60 30 60 68 M110 2 Q60 30 60 68" fill="none" stroke="currentColor" stroke-width="2.5" opacity=".55"/></svg>
 <div class="ptag"><div class="lab">앵커 숫자</div><div class="num" id="anum">${num}</div><div class="item">${Q.parts.map(p => `<div>${esc(p.name)}${p.q > 1 ? ` × ${p.q}` : ''}</div>`).join('')}</div><div class="unit">${esc(Q.desc || '')}</div></div></div>`;
@@ -57,12 +58,17 @@
     G = null; W = null;
     const act = store.get('anc_active', null);
     render(`<div class="stage"><div>
+      ${F.flow(STEPS, 0)}
       <div class="kicker">게임 1 · 행동경제학</div>
       <h2 class="big">앵커에 흔들리지 말고 가격을 맞혀라</h2>
-      <p class="lead">무작위 숫자(앵커)를 본 뒤 가격 ${cfg.rounds}개를 예상해요. 평균 오차가 작을수록 베팅금이 크게 불어나요. <b>한 사람당 한 번만</b> 참여할 수 있어요.</p>
+      ${F.howto([
+        ['앵커 숫자가 나와요', '버튼을 누르면 무작위 숫자가 뽑혀요. 정답과 상관없는 숫자예요.'],
+        ['높다? 낮다?', '실제 가격이 그 숫자보다 높은지 낮은지 골라요.'],
+        ['정확한 가격 쓰기', `키패드로 예상 가격을 입력해요. 이렇게 ${cfg.rounds}문제!`],
+        ['오차가 작을수록 대박', '평균 오차로 배당이 정해져요. 한 사람당 한 번만!']])}
       ${oddsList()}
       ${act ? `<div class="banner" style="margin:0 0 14px"><span>끝나지 않은 게임: ${esc(act.id)}번 ${esc(act.nickname)} · 베팅 ${won(act.bet)}원</span><span class="btns"><button class="btn" id="actGo">새 문제로 이어서</button><button class="btn ghost" id="actRefund">베팅금 돌려주기</button></span></div>` : ''}
-      <div class="field" style="margin-bottom:6px">참가 카드</div>
+      ${F.todo('운영진에게 <em>참가 카드</em>를 보여 주세요. QR을 찍으면 시작돼요.')}
       <div class="cardin" data-card="anchor"></div>
       <div id="anMsg">${note ? `<p class="okbox">${esc(note)}</p>` : ''}</div>
     </div>${idleTag()}</div>`);
@@ -95,17 +101,17 @@
     const presets = [5000, 10000, 20000, 30000, 50000, 100000].filter(v => v >= cfg.min && v <= max);
     let bet = 0;
     render(`<div class="stage"><div>
-      <div class="kicker">게임 1 · 베팅</div>
-      <div class="wal"><span><b>${esc(W.nickname)}</b> <span class="muted">${esc(W.id)}번</span></span><span class="bal">${won(W.balance)}원</span></div>
+      ${F.flow(STEPS, 1)}
+      <div class="wal"><span><b>${esc(W.nickname)}</b> <span class="muted">${esc(W.id)}번 · 내 돈</span></span><span class="bal">${won(W.balance)}원</span></div>
+      ${F.todo('칩을 눌러 <em>걸 금액</em>을 고르고 <em>베팅하고 시작</em>을 누르세요.')}
       ${oddsList()}
-      <div class="field" style="margin-bottom:6px">베팅 금액</div>
-      <div class="chips">${presets.map(v => `<button class="chip" data-b="${v}" aria-pressed="false">${won(v)}원</button>`).join('')}${max > (presets[presets.length - 1] || 0) ? `<button class="chip" data-b="${max}" aria-pressed="false">전부 ${won(max)}원</button>` : ''}</div>
+      ${F.coins(presets, max > (presets[presets.length - 1] || 0) ? max : 0)}
       <div class="money"><input id="bv" inputmode="numeric" autocomplete="off" placeholder="직접 입력" aria-label="베팅 금액"><span>원</span></div>
       <p class="muted" id="bmsg">${won(cfg.min)}원 ~ ${won(max)}원</p>
       <div id="bErr"></div>
       <div class="btns"><button class="btn red" id="go" disabled>베팅하고 시작</button><button class="btn ghost" id="cancel">취소</button></div>
     </div>${idleTag()}</div>`);
-    const bv = $('#bv'), go = $('#go'), chips = document.querySelectorAll('.chip');
+    const bv = $('#bv'), go = $('#go'), chips = document.querySelectorAll('#board .chip');
     const set = v => { bet = v; const ok = v >= cfg.min && v <= max; go.disabled = !ok;
       $('#bmsg').textContent = v && !ok ? `${won(cfg.min)}원 ~ ${won(max)}원 사이로 입력해 주세요.` : `${won(cfg.min)}원 ~ ${won(max)}원`;
       chips.forEach(c => c.setAttribute('aria-pressed', +c.dataset.b === v)) };
@@ -134,24 +140,25 @@
   }
 
   /* ---------- 3. 문제 ---------- */
-  const head = () => `<div class="steps">${G.rounds.map((_, k) => `<i class="${k < G.i ? 'done' : k === G.i ? 'on' : ''}"></i>`).join('')}</div>
-<div class="betbar"><span>${esc(W.nickname)} · ${esc(W.id)}번</span><span>베팅 ${won(G.bet)}원</span></div>`;
+  /* 문제 화면 머리: 단계 표시(문제 몇 번째인지 포함) + 누가 얼마 걸었는지 */
+  const head = () => F.flow(['카드 확인', '베팅', `가격 맞히기 ${G.i + 1}/${G.rounds.length}`, '결과'], 2)
+    + `<div class="betbar"><span>${esc(W.nickname)} · ${esc(W.id)}번</span><span>베팅 ${won(G.bet)}원</span></div>`;
   function draw() {
     const Q = G.rounds[G.i], n = G.rounds.length;
-    const title = `<span class="qkind">${Q.kind}</span><h2 class="qtitle">${esc(qName(Q))}</h2>`;
+    const title = `<h2 class="qtitle"><span class="qkind">${Q.kind}</span>${esc(qName(Q))}</h2>`;
     if (G.phase === 'spin') {
-      render(`${head()}<div class="stage"><div><div class="kicker">문제 ${G.i + 1} / ${n}</div>${title}<p class="lead">${esc(Q.desc || '')}</p>
-        <p>먼저 앵커 숫자를 뽑아요. 이 숫자는 <b>무작위</b>로 정해져요.</p>
+      render(`${head()}<div class="stage"><div>${title}<p class="lead">${esc(Q.desc || '')}</p>
+        ${F.todo('<em>앵커 뽑기</em>를 눌러 숫자를 뽑으세요. 정답과 상관없는 무작위 숫자예요!')}
         <div class="btns"><button class="btn red" id="spin">앵커 뽑기</button></div></div>${tag(Q, '?')}</div>`);
       $('#spin').onclick = spin; $('#spin').focus();
     } else if (G.phase === 'hl') {
-      render(`${head()}<div class="stage"><div><div class="kicker">문제 ${G.i + 1} · 질문 1</div>${title}
-        <p style="font-size:20px;font-weight:800;margin:0 0 12px">실제 가격은 ${won(Q.anchor.v)}원보다</p>
+      render(`${head()}<div class="stage"><div>${title}
+        ${F.todo(`실제 가격은 <em>${won(Q.anchor.v)}원</em>보다 높을까요, 낮을까요?`)}
         <div class="btns"><button class="btn red" data-hl="1">높다</button><button class="btn" data-hl="0">낮다</button></div></div>${tag(Q, won(Q.anchor.v) + '원')}</div>`);
       document.querySelectorAll('[data-hl]').forEach(b => b.onclick = () => { Q.hl = b.dataset.hl === '1'; G.phase = 'guess'; draw() });
     } else if (G.phase === 'guess') {
-      render(`${head()}<div class="stage"><div><div class="kicker">문제 ${G.i + 1} · 질문 2</div>${title}
-        <p style="font-size:20px;font-weight:800;margin:0 0 12px">그럼 정확히 얼마일까요?</p>
+      render(`${head()}<div class="stage"><div>${title}
+        ${F.todo('그럼 정확히 얼마일까요? <em>키패드</em>로 입력하고 제출하세요.')}
         <div class="money"><input id="gv" inputmode="numeric" autocomplete="off" placeholder="0" aria-label="예상 가격"><span>원</span></div>
         <div class="btns kbonly"><button class="btn red" id="sub" disabled>${G.i + 1 < n ? '제출하고 다음 문제' : '제출하고 결과 보기'}</button></div>
         <p class="muted">정답은 마지막에 한꺼번에 공개돼요.</p></div>${tag(Q, won(Q.anchor.v) + '원')}</div>`);
@@ -183,7 +190,7 @@
     const memo = `평균 오차 ${avg.toFixed(1)}% · ×${mult}`;
     const log = store.get('anc_log_w', []); log.unshift({ id: W.id, n: W.nickname, bet: G.bet, x: mult, pay, err: +avg.toFixed(1), t: Date.now() }); store.set('anc_log_w', log.slice(0, 500));
     drawLog();
-    render(`<div class="kicker">결과 · ${esc(W.nickname)} · ${esc(W.id)}번</div>
+    render(`${F.flow(STEPS, 3)}<div class="kicker">결과 · ${esc(W.nickname)} · ${esc(W.id)}번</div>
     <h2 class="big">평균 오차 ${avg.toFixed(1)}% → ×${mult}</h2>
     <div class="payout"><div class="lab">지갑에 들어갈 돈</div><div class="amt">${won(pay)}원</div>
     <p>베팅 ${won(G.bet)}원 · 손익 <b>${sign(net)}원</b></p><p id="payState"><span class="spinner"></span>지갑에 넣는 중…</p></div>

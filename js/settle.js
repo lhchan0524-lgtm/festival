@@ -66,7 +66,7 @@
     if (!ok) return;
     const list = hallData.list, all = hallData.settledCount;
     const best = list[0], avg = list.length ? list.reduce((s, x) => s + pct(x.final), 0) / list.length : 0;
-    $('#hSub').textContent = `입장 ${won(state.start)}원으로 시작 · 경제 게임 부스`;
+    $('#hSub').textContent = `입장 ${won(state.start)}원으로 시작 · 경제 카지노`;
     $('#hStats').innerHTML = `<div><small>도전자</small><b>${all}명</b></div><div><small>평균 수익률</small><b>${list.length ? (avg >= 0 ? '+' : '−') + Math.abs(avg).toFixed(1) + '%' : '-'}</b></div><div><small>최고 수익률</small><b>${best ? pctTxt(best.final) : '-'}</b></div>`;
     $('#hPod').innerHTML = [1, 0, 2].map(i => { const x = list[i]; return `<div class="pod p${i + 1} ${x ? '' : 'empty'}"><div class="who">${x ? esc(x.nickname) : '도전 대기'}</div>
       <div class="amt">${x ? won(x.final) + '원' : '&nbsp;'}</div><div class="pct">${x ? pctTxt(x.final) : '&nbsp;'}</div><div class="block">${i + 1}</div></div>` }).join('');
