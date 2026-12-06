@@ -35,7 +35,7 @@
   const STEPS = ['카드 확인', '베팅', '가격 맞히기', '결과'];
   const render = h => { $('#board').innerHTML = h };
   /* 오른쪽(세로 패드에서는 위쪽) 숫자 카드: 앵커 숫자와 이번 문제 */
-  const qcard = (Q, num) => `<div class="qcard"><div class="qlab">앵커 숫자</div><div class="num${num === '?' ? ' dim' : ''}" id="anum">${num}</div>
+  const qcard = (Q, num) => `<div class="qcard"><div class="qlab">앵커 숫자</div><div class="reel"><div class="num${num === '?' ? ' dim' : ''}" id="anum">${num}</div></div>
 <div class="qitem"><span class="tag">${esc(Q.kind)}</span><b>${esc(qName(Q))}</b>${Q.desc ? `<span>${esc(Q.desc)}</span>` : ''}</div></div>`;
   /* 배당표: 평균 오차별로 건 돈의 몇 배를 돌려받는지 */
   const oddsPanel = () => `<aside class="panel"><h3>돌려받는 금액</h3><p>문제들의 평균 오차에 따라 건 돈의 몇 배를 돌려받아요.</p>

@@ -59,15 +59,18 @@
   let G = null, W = null, card = null;
   const render = h => { $('#bjBoard').innerHTML = h };
 
+  /* 실제 테이블처럼 펠트 위에 인쇄된 규칙 문구 */
+  const ARC = `<svg class="arc" viewBox="0 0 640 60" role="img" aria-label="블랙잭은 2.5배, 딜러는 16 이하면 받고 17 이상이면 멈춥니다"><path id="bjArc" d="M30 10 Q320 74 610 10" fill="none"/><text><textPath href="#bjArc" startOffset="50%" text-anchor="middle">블랙잭은 2.5배 · 딜러는 16 이하면 받고 17 이상이면 멈춥니다</textPath></text></svg>`;
   function table(note, step = 2) {
     const hide = !G.reveal;
     return `<div class="toprow">${F.flow(STEPS, step)}<span class="meta">${esc(W.nickname)} · ${esc(W.id)}번 · ${won(G.bet)}원 걸었어요${G.ins ? ` · 보험료 ${won(G.ins)}원` : ''}</span></div>
     <div class="felt">
       <div class="hand"><div class="who">딜러 <b>${handTotal(G.dealer, hide)}</b></div><div class="cards">${G.dealer.map((c, i) => cardHtml(c, hide && i === 1, i)).join('')}</div></div>
+      ${ARC}
       <div class="hand"><div class="who">나 <b>${handTotal(G.player)}</b></div><div class="cards">${G.player.map((c, i) => cardHtml(c, false, i)).join('')}</div></div>
       <p class="fmsg">${note || ''}</p>
     </div>
-    <p class="note">A는 1 또는 11, J·Q·K는 10이에요. 21을 넘으면 져요. 딜러는 17 이상이면 멈춰요.</p>`;
+    <p class="note">A는 1 또는 11, J·Q·K는 10으로 세요. 21을 넘으면 져요.</p>`;
   }
   /* 배당표 */
   const payPanel = `<aside class="panel"><h3>돌려받는 금액</h3><p>건 돈을 기준으로 이만큼 돌려받아요.</p>

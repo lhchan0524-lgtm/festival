@@ -4,17 +4,17 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>경제 카지노 · 경제 게임 부스</title>
-<meta name="theme-color" content="#ffffff">
+<meta name="theme-color" content="#0e1311">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="경제 카지노">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.css" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="css/style.css?v=202612061629">
+<link rel="stylesheet" href="css/style.css?v=202612061645">
 </head>
 <body>
 <header class="top">
@@ -40,7 +40,7 @@
   <!-- 입구 -->
   <section id="v-entry" class="hide">
     <div class="grid">
-      <div class="card">
+      <div class="card table">
         <h2 class="title">참가 카드에 지갑 만들기</h2>
         <p class="sub">카드 QR을 찍고 닉네임을 적으면 <b class="startTxt">100,000원</b>이 든 지갑이 만들어져요. 카드 뒷면에도 같은 닉네임을 적게 해 주세요.</p>
         <div class="cardin" data-card="entry"></div>
@@ -61,7 +61,7 @@
   <!-- 앵커 게임 -->
   <section id="v-anchor" class="hide">
     <div class="grid game">
-      <div class="card" id="board"></div>
+      <div class="card table" id="board"></div>
       <aside class="card side">
         <h2>부스 기록</h2>
         <p class="muted" style="margin:0">이 패드에서 진행한 판</p>
@@ -74,7 +74,7 @@
   <!-- 블랙잭 -->
   <section id="v-blackjack" class="hide">
     <div class="grid game">
-      <div class="card" id="bjBoard"></div>
+      <div class="card table" id="bjBoard"></div>
       <aside class="card side">
         <h2>부스 기록</h2>
         <p class="muted" style="margin:0">이 패드에서 진행한 판</p>
@@ -87,7 +87,7 @@
   <!-- 간이 모의투자 -->
   <section id="v-invest" class="hide">
     <div class="grid game">
-      <div class="card" id="ivBoard"></div>
+      <div class="card table" id="ivBoard"></div>
       <aside class="card side">
         <h2>모의투자 현황</h2>
         <div class="sum" id="ivSum"></div>
@@ -101,7 +101,7 @@
   <!-- 최종 정산 -->
   <section id="v-settle" class="hide">
     <div class="grid">
-      <div class="card">
+      <div class="card table">
         <h2 class="title">최종 정산</h2>
         <p class="sub">카드를 찍으면 최종 금액과 받을 상품이 나와요. 정산하고 나면 그 카드로는 더 이상 게임을 할 수 없으니, 정산이 끝나면 카드를 걷어 주세요.</p>
         <div class="cardin" data-card="settle"></div>
@@ -246,19 +246,19 @@
   <p class="muted" id="setMsg" aria-live="polite"></p>
 </form></dialog>
 
-<script src="config.js?v=202612061629"></script>
-<script src="js/anchor-items.js?v=202612061629"></script>
-<script src="js/vendor/jsQR.js?v=202612061629"></script>
-<script src="js/core.js?v=202612061629"></script>
-<script src="js/mock.js?v=202612061629"></script>
-<script src="js/entry.js?v=202612061629"></script>
-<script src="js/anchor.js?v=202612061629"></script>
-<script src="js/blackjack.js?v=202612061629"></script>
-<script src="js/invest-scenario.js?v=202612061629"></script>
-<script src="js/invest.js?v=202612061629"></script>
-<script src="js/settle.js?v=202612061629"></script>
-<script src="js/admin.js?v=202612061629"></script>
-<script src="js/phone.js?v=202612061629"></script>
-<script src="js/main.js?v=202612061629"></script>
+<script src="config.js?v=202612061645"></script>
+<script src="js/anchor-items.js?v=202612061645"></script>
+<script src="js/vendor/jsQR.js?v=202612061645"></script>
+<script src="js/core.js?v=202612061645"></script>
+<script src="js/mock.js?v=202612061645"></script>
+<script src="js/entry.js?v=202612061645"></script>
+<script src="js/anchor.js?v=202612061645"></script>
+<script src="js/blackjack.js?v=202612061645"></script>
+<script src="js/invest-scenario.js?v=202612061645"></script>
+<script src="js/invest.js?v=202612061645"></script>
+<script src="js/settle.js?v=202612061645"></script>
+<script src="js/admin.js?v=202612061645"></script>
+<script src="js/phone.js?v=202612061645"></script>
+<script src="js/main.js?v=202612061645"></script>
 </body>
 </html>
