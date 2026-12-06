@@ -6,13 +6,13 @@
 
   function paintLog() {
     const log = store.get('entry_log', []);
-    $('#enLog').innerHTML = log.length ? log.slice(0, 40).map(x => `<li><span class="n">${esc(x.id)}번 · ${esc(x.nick)}</span><span class="s">${fmtTime(x.t)}</span></li>`).join('') : '<li class="muted" style="display:block">아직 발급한 카드가 없어요.</li>';
+    $('#enLog').innerHTML = log.length ? log.slice(0, 40).map(x => `<li><span class="n">${esc(x.id)}번 · ${esc(x.nick)}</span><span class="s">${fmtTime(x.t)}</span></li>`).join('') : '<li class="muted" style="display:block">아직 만든 지갑이 없어요.</li>';
   }
   async function stats() {
     $('#enStats').innerHTML = '<div><small>불러오는 중</small><b>…</b></div>';
     const r = await api('stats');
     if (!r.ok) { $('#enStats').innerHTML = `<div style="grid-column:1/-1"><small>${esc(r.msg)}</small></div>`; return; }
-    $('#enStats').innerHTML = `<div><small>발급한 카드</small><b>${r.issued}장</b></div><div><small>정산 완료</small><b>${r.settled}명</b></div>
+    $('#enStats').innerHTML = `<div><small>만든 지갑</small><b>${r.issued}장</b></div><div><small>정산 완료</small><b>${r.settled}명</b></div>
       <div style="grid-column:1/-1"><small>아직 게임 중인 사람들의 돈 합계</small><b>${won(r.circulating)}원</b></div>`;
   }
   function ready() { $('#enGo').disabled = !(curId() && $('#enNick').value.trim()); }
@@ -28,7 +28,7 @@
   }
   F.views.entry = {
     init() {
-      card = F.cardInput('entry', id => { card.set(id); msg($('#enMsg'), '', `${id}번 카드 · 닉네임을 입력하고 발급을 누르세요.`); ready(); $('#enNick').focus(); }, '선택');
+      card = F.cardInput('entry', id => { card.set(id); msg($('#enMsg'), '', `${id}번 카드예요. 닉네임을 적고 지갑 만들기를 누르세요.`); ready(); $('#enNick').focus(); }, '선택');
       card.input.addEventListener('input', ready);
       $('#enNick').addEventListener('input', ready);
       $('#enNick').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); if (!$('#enGo').disabled) issue(); } });

@@ -7,7 +7,7 @@
   let cfg = Object.assign({}, DEF, store.get('bj_cfg', {}));
   const SUITS = ['♠', '♥', '♦', '♣'], RANKS = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
   const LABEL = { hit: '한 장 더', stand: '멈춤', double: '추가 투자', surrender: '손절매', insure: '보험 가입', noinsure: '보험 안 함' };
-  const SUB = { hit: '히트 · 카드 1장 더 받기', stand: '스탠드 · 지금 점수로 승부', double: '더블다운 · 2배 걸고 1장만', surrender: '서렌더 · 절반 돌려받고 포기', insure: '인슈어런스 · 딜러 블랙잭 대비', noinsure: '그냥 진행해요' };
+  const SUB = { hit: '히트', stand: '스탠드', double: '더블다운 · 2배로 걸고 1장만', surrender: '서렌더 · 절반 받고 그만하기', insure: '인슈어런스', noinsure: '' };
   const STEPS = ['카드 확인', '베팅', '카드 대결', '결과'];
 
   /* ---------- 카드 ---------- */
@@ -61,14 +61,17 @@
 
   function table(note, step = 2) {
     const hide = !G.reveal;
-    return `${F.flow(STEPS, step)}<div class="betbar"><span>${esc(W.nickname)} · ${esc(W.id)}번</span><span>베팅 ${won(G.bet)}원${G.ins ? ` · 보험 ${won(G.ins)}원` : ''}</span></div>
+    return `<div class="toprow">${F.flow(STEPS, step)}<span class="meta">${esc(W.nickname)} · ${esc(W.id)}번 · ${won(G.bet)}원 걸었어요${G.ins ? ` · 보험료 ${won(G.ins)}원` : ''}</span></div>
     <div class="felt">
       <div class="hand"><div class="who">딜러 <b>${handTotal(G.dealer, hide)}</b></div><div class="cards">${G.dealer.map((c, i) => cardHtml(c, hide && i === 1, i)).join('')}</div></div>
-      <div class="hand"><div class="who">나 (${esc(W.nickname)}) <b>${handTotal(G.player)}</b></div><div class="cards">${G.player.map((c, i) => cardHtml(c, false, i)).join('')}</div></div>
+      <div class="hand"><div class="who">나 <b>${handTotal(G.player)}</b></div><div class="cards">${G.player.map((c, i) => cardHtml(c, false, i)).join('')}</div></div>
       <p class="fmsg">${note || ''}</p>
     </div>
-    <div class="legend"><span><b>A</b> = 1 또는 11</span><span><b>J · Q · K</b> = 10</span><span>21을 넘으면 <b>버스트</b>(패배)</span><span>딜러는 <b>17 이상</b>이면 멈춰요</span></div>`;
+    <p class="note">A는 1 또는 11, J·Q·K는 10이에요. 21을 넘으면 져요. 딜러는 17 이상이면 멈춰요.</p>`;
   }
+  /* 배당표 */
+  const payPanel = `<aside class="panel"><h3>돌려받는 금액</h3><p>건 돈을 기준으로 이만큼 돌려받아요.</p>
+<ul class="odds"><li><span>이기면</span><b>2배</b></li><li><span>블랙잭 (처음 두 장이 21)</span><b>2.5배</b></li><li><span>비기면</span><b>1배</b></li><li><span>손절매</span><b>0.5배</b></li><li><span>지면</span><b>0배</b></li></ul></aside>`;
   const actBtn = (k, cls = '', dis = false) => `<button class="btn ${cls}" data-act="${k}" ${dis ? 'disabled' : ''}>${LABEL[k]}${SUB[k] ? `<small>${SUB[k]}</small>` : ''}</button>`;
 
   /* ---------- 미지급 복구 ---------- */
@@ -88,19 +91,17 @@
     const act = store.get('bj_active', null);
     const lim = F.state.limits[BOOTH] || 1;
     render(`${F.flow(STEPS, 0)}<div class="stage"><div>
-      <div class="kicker">게임 3 · 확률과 위험 · 한 사람당 ${lim}번</div>
-      <h2 class="big">21을 넘기지 말고 딜러를 이겨라</h2>
+      <h2 class="title">블랙잭</h2>
+      <p class="sub">카드 숫자의 합이 21에 더 가까운 쪽이 이겨요. 21을 넘으면 바로 져요. 한 사람당 ${lim}번까지 할 수 있어요.</p>
       ${F.howto([
-        ['21에 가까우면 승리', '카드 숫자 합이 21에 더 가까운 쪽이 이겨요. 21을 넘으면 바로 패배(버스트)!'],
-        ['카드 점수', 'A는 1 또는 11, J·Q·K는 10, 나머지는 적힌 숫자 그대로예요.'],
-        ['한 장 더? 멈춤?', '카드를 더 받을지, 지금 점수로 승부할지 골라요.'],
-        ['딜러 규칙', '딜러는 16 이하면 무조건 한 장 더, 17 이상이면 멈춰요.']])}
-      <ul class="odds"><li><b>×2</b>이기면</li><li><b>×2.5</b>블랙잭</li><li><b>×1</b>비기면</li><li><b>×0.5</b>손절매</li></ul>
-      ${act ? `<div class="banner" style="margin:0 0 14px"><span>끝나지 않은 게임: ${esc(act.id)}번 ${esc(act.nickname)} · 걸린 돈 ${won(act.total)}원</span><button class="btn ghost" id="bjRefund">걸린 돈 돌려주기</button></div>` : ''}
-      ${F.todo('운영진에게 <em>참가 카드</em>를 보여 주세요. QR을 찍으면 시작돼요.')}
+        'A는 1 또는 11, J·Q·K는 10, 나머지는 적힌 숫자로 세요.',
+        '카드를 한 장 더 받을지, 지금 점수로 멈출지 골라요.',
+        '딜러는 16 이하면 반드시 한 장 더 받고, 17 이상이면 멈춰요.'])}
+      ${act ? `<div class="banner" style="margin:0 0 16px"><span>끝나지 않은 게임이 있어요: ${esc(act.id)}번 ${esc(act.nickname)} · ${won(act.total)}원</span><button class="btn" id="bjRefund">건 돈 돌려주기</button></div>` : ''}
+      ${F.todo('운영진이 참가 카드의 QR을 찍으면 시작해요.')}
       <div class="cardin" data-card="blackjack"></div>
       <div id="bjMsg">${note ? `<p class="okbox">${esc(note)}</p>` : ''}</div>
-    </div><div class="felt idle"><div class="cards">${cardHtml({ r: 'A', s: '♠' }, false, 0)}${cardHtml({ r: 'K', s: '♥' }, false, 1)}</div><p class="fmsg">블랙잭이면 2.5배!</p></div></div>`);
+    </div>${payPanel}</div>`);
     card = F.cardInput('blackjack', lookup);
     card.focus();
     if (act) $('#bjRefund').onclick = async e => {
@@ -117,8 +118,8 @@
     const w = r.wallet, left = F.playsLeft(BOOTH, r.played);
     if (w.settled) { msg($('#bjMsg'), 'err', `${w.id}번 ${w.nickname} 님은 이미 최종 정산을 마쳤어요.`); card.clear(); return; }
     if (r.pending.some(p => p.booth === BOOTH)) { msg($('#bjMsg'), 'err', `${w.id}번 카드로 진행 중인 블랙잭이 있어요. 관리 화면에서 확인해 주세요.`); card.clear(); return; }
-    if (left <= 0) { msg($('#bjMsg'), 'err', `${w.id}번 ${w.nickname} 님은 블랙잭을 ${F.state.limits[BOOTH]}번 모두 했어요. 다른 게임을 즐겨 주세요!`); card.clear(); return; }
-    if (w.balance < cfg.min) { msg($('#bjMsg'), 'err', `잔액이 ${won(w.balance)}원이라 최소 베팅(${won(cfg.min)}원)보다 적어요.`); card.clear(); return; }
+    if (left <= 0) { msg($('#bjMsg'), 'err', `${w.id}번 ${w.nickname} 님은 블랙잭을 ${F.state.limits[BOOTH]}번 모두 했어요. 다른 게임에 참여해 주세요.`); card.clear(); return; }
+    if (w.balance < cfg.min) { msg($('#bjMsg'), 'err', `지갑에 ${won(w.balance)}원이 있어요. 최소 ${won(cfg.min)}원은 있어야 참여할 수 있어요.`); card.clear(); return; }
     W = w; W.left = left; betScreen();
   }
 
@@ -128,19 +129,18 @@
     const presets = [5000, 10000, 20000, 30000, 50000, 100000].filter(v => v >= cfg.min && v <= max);
     let bet = 0;
     render(`${F.flow(STEPS, 1)}<div class="stage"><div>
-      <div class="kicker">블랙잭 · 남은 기회 ${W.left}번</div>
-      <div class="wal"><span><b>${esc(W.nickname)}</b> <span class="muted">${esc(W.id)}번 · 내 돈</span></span><span class="bal">${won(W.balance)}원</span></div>
-      ${F.todo('칩을 눌러 <em>걸 금액</em>을 고르고 <em>베팅하고 카드 받기</em>를 누르세요.')}
+      <h2 class="title">얼마를 걸까요?</h2>
+      <p class="sub">${esc(W.nickname)} 님(${esc(W.id)}번) 지갑에 <b>${won(W.balance)}원</b>이 있어요. 블랙잭은 ${W.left}번 더 할 수 있어요.</p>
       ${F.coins(presets, max > (presets[presets.length - 1] || 0) ? max : 0)}
-      <p class="muted" style="margin-top:0">게임 중에 <b>추가 투자</b>나 <b>보험 가입</b>을 하려면 지갑에 돈이 조금 남아 있어야 해요.</p>
-      <div class="money"><input id="bjBv" inputmode="numeric" autocomplete="off" placeholder="직접 입력" aria-label="베팅 금액"><span>원</span></div>
-      <p class="muted" id="bjBmsg">${won(cfg.min)}원 ~ ${won(max)}원 · 1,000원 단위</p>
+      <div class="money"><input id="bjBv" inputmode="numeric" autocomplete="off" placeholder="직접 입력" aria-label="걸 금액"><span>원</span></div>
+      <p class="note" id="bjBmsg">${won(cfg.min)}원부터 ${won(max)}원까지, 1,000원 단위로 걸 수 있어요.</p>
+      <p class="note">게임 중에 추가 투자나 보험 가입을 하려면 지갑에 돈이 남아 있어야 해요.</p>
       <div id="bjErr"></div>
-      <div class="btns"><button class="btn red" id="bjGo" disabled>베팅하고 카드 받기</button><button class="btn ghost" id="bjCancel">취소</button></div>
-    </div><div class="felt idle"><div class="cards">${cardHtml(null, true, 0)}${cardHtml(null, true, 1)}</div></div></div>`);
+      <div class="btns"><button class="btn primary" id="bjGo" disabled>이 금액으로 카드 받기</button><button class="btn ghost" id="bjCancel">취소</button></div>
+    </div>${payPanel}</div>`);
     const bv = $('#bjBv'), go = $('#bjGo'), chips = document.querySelectorAll('#bjBoard .chip');
     const set = v => { bet = v; const ok = v >= cfg.min && v <= max && v % 1000 === 0; go.disabled = !ok;
-      $('#bjBmsg').textContent = v && !ok ? `${won(cfg.min)}원 ~ ${won(max)}원 사이, 1,000원 단위로 입력해 주세요.` : `${won(cfg.min)}원 ~ ${won(max)}원 · 1,000원 단위`;
+      $('#bjBmsg').textContent = v && !ok ? `${won(cfg.min)}원부터 ${won(max)}원 사이로, 1,000원 단위로 적어 주세요.` : `${won(cfg.min)}원부터 ${won(max)}원까지, 1,000원 단위로 걸 수 있어요.`;
       chips.forEach(c => c.setAttribute('aria-pressed', +c.dataset.b === v)) };
     chips.forEach(c => c.onclick = () => { bv.value = won(+c.dataset.b); set(+c.dataset.b); kp.classList.add('hide') });
     bv.oninput = () => { const d = digits(bv.value); bv.value = d ? won(d) : ''; set(d) };
@@ -149,7 +149,7 @@
     bv.addEventListener('click', () => kp.classList.remove('hide'));
     $('#bjCancel').onclick = () => intro();
     go.onclick = async () => {
-      go.disabled = true; msg($('#bjErr'), 'wait', '지갑에서 베팅금을 빼는 중…');
+      go.disabled = true; msg($('#bjErr'), 'wait', '지갑에서 돈을 빼는 중…');
       const r = await api('bet', { id: W.id, booth: BOOTH, amount: bet });
       if (!r.ok) { msg($('#bjErr'), 'err', r.msg); go.disabled = false; return; }
       W.balance = r.balance;
@@ -170,9 +170,9 @@
   function insurancePhase() {
     const half = Math.floor(G.bet / 2);
     const can = W.balance >= half;
-    render(`${table('딜러가 A를 보여 줬어요. 딜러가 블랙잭이면 베팅금을 잃어요.')}
-      <div class="decide">${F.todo('딜러가 <em>A</em>를 보여 줬어요. <em>보험에 가입할지</em> 골라요.')}<p>보험료 ${won(half)}원을 내면, 딜러가 블랙잭일 때 보험금 ${won(half * 3)}원을 받아요. 아니면 보험료는 사라져요.</p>
-      <div class="btns">${actBtn('insure', 'red', !can)}${actBtn('noinsure')}</div>${can ? '' : '<p class="muted">지갑 잔액이 보험료보다 적어 가입할 수 없어요.</p>'}<div id="bjActMsg"></div></div>`);
+    render(`${table('')}
+      <div class="decide"><h3 class="ask">딜러가 A를 보여 줬어요. 보험에 들까요?</h3><p>보험료 ${won(half)}원을 내면, 딜러가 블랙잭일 때 ${won(half * 3)}원을 받아요. 블랙잭이 아니면 보험료는 돌려받지 못해요.</p>
+      <div class="btns">${actBtn('insure', 'primary', !can)}${actBtn('noinsure', 'ghost')}</div>${can ? '' : '<p class="note">지갑에 보험료만큼 돈이 없어서 가입할 수 없어요.</p>'}<div id="bjActMsg"></div></div>`);
     bind(async k => {
       G.log.push({ kind: 'ins', choice: k, best: 'noinsure', sit: '딜러가 A를 보여 줌' });
       if (k === 'insure') {
@@ -185,34 +185,34 @@
   function afterInsurance() {
     const dBJ = isBJ(G.dealer), pBJ = isBJ(G.player), upTen = upVal(G.dealer[0]) >= 10;
     if (dBJ && (upTen || G.dealer[0].r === 'A')) return resolve(pBJ ? '둘 다 블랙잭이에요. 비겼어요.' : '딜러가 블랙잭이에요.');
-    if (pBJ) return resolve('블랙잭! 2.5배를 받아요.');
+    if (pBJ) return resolve('블랙잭이에요. 2.5배를 받아요.');
     playPhase();
   }
   function playPhase(note) {
     const v = value(G.player);
     const canDbl = G.first && W.balance >= G.bet;
     render(`${table(note || '')}
-      <div class="decide">${F.todo(`지금 내 점수는 <em>${esc(handTotal(G.player))}</em>. ${G.first ? '아래 버튼 중 하나를 골라요.' : '<em>한 장 더</em> 받을까요, <em>멈출까요</em>?'}`)}
-      <div class="btns acts">${actBtn('hit', 'red')}${actBtn('stand')}${G.first ? actBtn('double', '', !canDbl) + actBtn('surrender', 'ghost') : ''}</div>
-      ${G.first && !canDbl ? `<p class="muted">추가 투자는 베팅금(${won(G.bet)}원)만큼 지갑에 더 있어야 해서 지금은 할 수 없어요.</p>` : ''}<div id="bjActMsg"></div></div>`);
+      <div class="decide"><h3 class="ask">지금 ${esc(handTotal(G.player))}점이에요. ${G.first ? '어떻게 할까요?' : '한 장 더 받을까요?'}</h3>
+      <div class="btns acts">${actBtn('hit', 'primary')}${actBtn('stand')}${G.first ? actBtn('double', '', !canDbl) + actBtn('surrender', 'ghost') : ''}</div>
+      ${G.first && !canDbl ? `<p class="note">추가 투자를 하려면 지갑에 건 돈(${won(G.bet)}원)만큼 더 있어야 해요.</p>` : ''}<div id="bjActMsg"></div></div>`);
     bind(async k => {
       const sit = `내 카드 ${handTotal(G.player)} · 딜러 공개 카드 ${G.dealer[0].r}`;
       G.log.push({ kind: 'play', choice: k, best: best(G.player, G.dealer[0], G.first), sit });
       if (k === 'hit') {
         G.player.push(G.shoe.pop()); G.first = false;
         const t = value(G.player).t;
-        if (t > 21) return resolve('21을 넘었어요. 버스트!');
-        if (t === 21) return dealerPlay('21이에요! 딜러 차례예요.');
+        if (t > 21) return resolve('21을 넘었어요(버스트).');
+        if (t === 21) return dealerPlay('21이에요. 이제 딜러 차례예요.');
         return playPhase();
       }
       if (k === 'stand') return dealerPlay();
       if (k === 'double') {
         const r = await raise(G.bet, '추가 투자'); if (!r) { G.log.pop(); return; }
         G.bet *= 2; G.doubled = true; G.player.push(G.shoe.pop()); G.first = false;
-        if (value(G.player).t > 21) return resolve('추가 투자 후 21을 넘었어요. 버스트!');
+        if (value(G.player).t > 21) return resolve('추가 투자 후 21을 넘었어요(버스트).');
         return dealerPlay('추가 투자로 카드 한 장을 받았어요. 딜러 차례예요.');
       }
-      if (k === 'surrender') { G.surrendered = true; return resolve('손절매했어요. 베팅금 절반을 돌려받아요.'); }
+      if (k === 'surrender') { G.surrendered = true; return resolve('손절매했어요. 건 돈의 절반을 돌려받아요.'); }
     });
     void v;
   }
@@ -242,7 +242,7 @@
       await wait(800);
     }
     const d = value(G.dealer).t, p = value(G.player).t;
-    resolve(d > 21 ? '딜러가 21을 넘었어요. 승리!' : p > d ? `${p} 대 ${d}, 승리!` : p === d ? `${p} 대 ${d}, 비겼어요.` : `${p} 대 ${d}, 딜러가 이겼어요.`);
+    resolve(d > 21 ? '딜러가 21을 넘었어요. 이겼어요.' : p > d ? `${p} 대 ${d}로 이겼어요.` : p === d ? `${p} 대 ${d}로 비겼어요.` : `${p} 대 ${d}로 딜러가 이겼어요.`);
   }
 
   /* ---------- 4. 결과 ---------- */
@@ -268,23 +268,23 @@
     drawLog();
     const good = G.log.filter(x => x.choice === x.best).length;
     render(`${table(note, 3)}
-    <div class="payout"><div class="lab">${esc(P.outcome)} · 지갑에 들어갈 돈</div><div class="amt">${won(P.total)}원</div>
-      <p>건 돈 ${won(P.staked)}원${G.ins ? ` (보험료 ${won(G.ins)}원 포함)` : ''} · 손익 <b>${sign(net)}원</b>${P.insPay ? ` · 보험금 ${won(P.insPay)}원` : ''}</p><p id="bjPay"><span class="spinner"></span>지갑에 넣는 중…</p></div>
-    ${G.log.length ? `<h3 style="font-size:22px;margin:4px 0 8px">내 선택은 합리적이었을까?</h3>
+    <div class="result" style="margin-top:24px"><p class="lab">${esc(P.outcome)} · 돌려받는 돈</p><div class="amt">${won(P.total)}원</div>
+      <dl class="rows"><div><dt>건 돈</dt><dd>${won(P.staked)}원${G.ins ? ' (보험료 포함)' : ''}</dd></div><div><dt>손익</dt><dd class="${net >= 0 ? 'okc' : 'badc'}">${sign(net)}원</dd></div>${P.insPay ? `<div><dt>보험금</dt><dd>${won(P.insPay)}원</dd></div>` : ''}<div><dt>지갑</dt><dd id="bjPay"><span class="spinner"></span>넣는 중</dd></div></dl></div>
+    ${G.log.length ? `<h3 class="sec">내 선택과 기본 전략 비교</h3>
     <div class="scroll"><table><thead><tr><th>상황</th><th>내 선택</th><th>기본 전략</th><th></th></tr></thead><tbody>
     ${G.log.map(x => `<tr><td>${esc(x.sit)}</td><td>${LABEL[x.choice]}</td><td>${LABEL[x.best]}</td><td class="${x.choice === x.best ? 'okc' : 'badc'}">${x.choice === x.best ? '같음' : '다름'}</td></tr>`).join('')}
     </tbody></table></div>
-    <p class="muted">기본 전략: 수학자들이 계산한, 장기적으로 가장 덜 잃는 선택이에요. ${G.log.length}번 중 ${good}번 같았어요. 기본 전략대로 해도 질 수 있고, 다르게 해도 이길 수 있어요. 한 판의 결과는 운이지만 선택의 질은 따로 따져 볼 수 있어요.</p>` : '<p class="muted">이번 판은 고를 기회 없이 바로 끝났어요.</p>'}
-    <div class="explain"><h3>카지노는 왜 항상 돈을 벌까?</h3>
-    <p><b>하우스 엣지:</b> 블랙잭은 내가 먼저 움직여요. 그래서 나와 딜러가 둘 다 21을 넘어도 내가 먼저 졌으니 딜러가 이겨요. 이 작은 차이 때문에 기본 전략대로 완벽하게 해도 평균적으로 건 돈의 약 0.5%를 잃고, 감으로 하면 더 많이 잃어요.</p>
-    <p><b>기대값과 대수의 법칙:</b> 한 판은 이길 수도 있지만, 여러 판을 할수록 결과는 평균(조금씩 손해)에 가까워져요. 카지노는 수많은 판을 하니까 확실히 돈을 벌어요.</p>
-    ${G.log.some(x => x.kind === 'ins') ? '<p><b>보험:</b> 이 게임의 보험은 확률상 손해예요. 실제 보험회사도 보험료가 평균 보험금보다 크게 설계돼 있어요. 그래도 사람들은 큰 손실을 피하려고 보험에 들어요. 이것이 <b>위험 회피</b>예요.</p>' : ''}</div>
-    <div class="btns" style="margin-top:18px"><button class="btn red" id="bjAgain" disabled>다음 참가자</button></div>`);
+    <p class="note">기본 전략은 수학적으로 계산한, 오래 하면 가장 덜 잃는 선택이에요. ${G.log.length}번 중 ${good}번 같았어요. 기본 전략대로 해도 질 수 있고, 다르게 해도 이길 수 있어요. 한 판의 결과는 운이지만, 선택이 좋았는지는 따로 따져 볼 수 있어요.</p>` : '<p class="note">이번 판은 고를 기회 없이 끝났어요.</p>'}
+    <div class="explain"><h3>카지노는 왜 늘 돈을 벌까요?</h3>
+    <p><b class="term">하우스 엣지</b>블랙잭에서는 내가 먼저 카드를 받아요. 그래서 나와 딜러가 둘 다 21을 넘어도 먼저 넘은 내가 져요. 이 작은 차이 때문에 기본 전략대로 해도 평균적으로 건 돈의 약 0.5%를 잃고, 감으로 하면 더 많이 잃어요.</p>
+    <p><b class="term">기대값과 대수의 법칙</b>한 판은 이길 수 있어도, 여러 판을 할수록 결과는 평균(조금씩 손해)에 가까워져요. 카지노는 아주 많은 판을 하니까 결국 돈을 벌어요.</p>
+    ${G.log.some(x => x.kind === 'ins') ? '<p><b class="term">보험</b>이 게임의 보험은 확률로 따지면 손해예요. 실제 보험도 평균적으로는 받는 돈이 낸 돈보다 적게 설계돼 있어요. 그래도 사람들은 큰 손실을 피하려고 보험에 들어요. 이것을 <b>위험 회피</b>라고 해요.</p>' : ''}</div>
+    <div class="btns end"><button class="btn primary" id="bjAgain" disabled>다음 참가자</button></div>`);
     const req = { id: W.id, playId: G.playId, amount: P.total, memo };
     const r = await api('payout', req);
     store.del('bj_active');
-    if (r.ok) $('#bjPay').textContent = `입금 완료 · 현재 잔액 ${won(r.balance)}원 · 남은 블랙잭 기회 ${Math.max(0, W.left - 1)}번`;
-    else { const un = store.get('bj_unsent', []); un.push(req); store.set('bj_unsent', un); $('#bjPay').textContent = `아직 지갑에 넣지 못했어요 (${r.msg}). 위쪽 안내에서 다시 보낼 수 있어요.`; paintBanner(); }
+    if (r.ok) $('#bjPay').textContent = `넣었어요 · 잔액 ${won(r.balance)}원 · 블랙잭 ${Math.max(0, W.left - 1)}번 남음`;
+    else { const un = store.get('bj_unsent', []); un.push(req); store.set('bj_unsent', un); $('#bjPay').textContent = `아직 못 넣었어요 (${r.msg}). 위쪽 안내에서 다시 보낼 수 있어요.`; paintBanner(); }
     $('#bjAgain').disabled = false; $('#bjAgain').onclick = () => intro(); $('#bjAgain').focus();
   }
 

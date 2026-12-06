@@ -8,15 +8,15 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.css" media="print" onload="this.media='all'">
 <style>
 *{box-sizing:border-box}
-:root{--sans:-apple-system,BlinkMacSystemFont,"SF Pro Text","Apple SD Gothic Neo","Pretendard Variable",Pretendard,"Segoe UI",system-ui,sans-serif;--num:ui-rounded,"SF Pro Rounded",-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard Variable",Pretendard,system-ui,sans-serif;--ink:#14201a;--ink2:#5d6a63;--line:#e3ddcf;--emerald:#0e4a35;--gold:#b8913f}
-body{margin:0;font:16px/1.5 var(--sans);background:#f6f3eb;color:var(--ink);-webkit-font-smoothing:antialiased;letter-spacing:-.005em;word-break:keep-all}
+:root{--sans:-apple-system,BlinkMacSystemFont,"SF Pro Text","Apple SD Gothic Neo","Pretendard Variable",Pretendard,"Segoe UI",system-ui,sans-serif;--num:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard Variable",Pretendard,system-ui,sans-serif;--ink:#191f28;--ink2:#5d6a63;--line:#e5e8eb;--emerald:#0b7a53;--gold:#b8913f}
+body{margin:0;font:16px/1.5 var(--sans);background:#f2f4f6;color:var(--ink);-webkit-font-smoothing:antialiased;letter-spacing:-.005em;word-break:keep-all}
 .panel{max-width:920px;margin:0 auto;padding:28px 18px}
-h1{font-size:30px;font-weight:800;letter-spacing:-.035em;margin:0 0 8px}
+h1{font-size:28px;font-weight:700;letter-spacing:-.035em;margin:0 0 8px}
 .row{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;margin:18px 0 12px}
 label{display:flex;flex-direction:column;gap:5px;font-size:13px;font-weight:600;color:var(--ink2)}
 input{font:500 16px/1.3 var(--sans);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:11px 13px;width:150px;background:#fff}
 input:focus,select:focus{outline:none;border-color:var(--gold);box-shadow:0 0 0 3px rgba(184,145,63,.2)}
-button{font:650 16px/1 var(--sans);border:0;border-radius:12px;padding:0 20px;min-height:46px;background:var(--emerald);color:#fff;cursor:pointer;box-shadow:0 1px 0 rgba(255,255,255,.2) inset}
+button{font:600 16px/1 var(--sans);border:0;border-radius:12px;padding:0 20px;min-height:46px;background:var(--emerald);color:#fff;cursor:pointer}
 button.ghost{background:#fff;color:var(--ink);border:1px solid var(--line);box-shadow:none}
 .muted{color:var(--ink2);font-size:14px;margin:4px 0;max-width:70ch}
 .muted b{color:var(--ink)}
@@ -29,12 +29,11 @@ select{font:500 15px/1.3 var(--sans);color:var(--ink);border:1px solid var(--lin
 .page{width:210mm;height:297mm;margin:0 auto 10mm;background:#fff;box-shadow:0 10px 30px rgba(20,32,26,.12);display:grid;grid-template-columns:repeat(2,var(--cw));grid-auto-rows:var(--ch);gap:var(--gap);justify-content:center;align-content:center}
 .c{width:var(--cw);height:var(--ch);border-radius:3.2mm;padding:3mm 3.5mm 2.6mm 5.4mm;display:grid;grid-template-columns:var(--qr) 1fr;grid-template-rows:1fr auto;column-gap:3.5mm;background:#fff;position:relative;overflow:hidden;font-family:var(--sans);color:var(--ink)}
 .cut .c{outline:.2mm solid #b8b0a0;outline-offset:0}
-.c::before{content:"";position:absolute;left:1.6mm;top:3mm;bottom:3mm;width:1.4mm;border-radius:1mm;background:linear-gradient(180deg,var(--emerald) 0 72%,var(--gold) 72%);-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.c::before{content:"";position:absolute;left:1.6mm;top:3mm;bottom:3mm;width:1.2mm;border-radius:1mm;background:var(--emerald);-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .c .qr svg{width:var(--qr);height:var(--qr);display:block}
 .c .qr small{display:block;text-align:center;font-size:6.3pt;line-height:1.3;color:var(--ink2);margin-top:1.6mm}
-.c .t{font-size:9.5pt;font-weight:800;letter-spacing:-.02em;color:var(--emerald);line-height:1.1;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-.c .t::after{content:" ♠♥♣♦";font-size:.8em;font-weight:600;letter-spacing:.06em;color:var(--gold)}
-.c .n{font:800 27pt/1 var(--num);letter-spacing:-.02em;margin:1.4mm 0 1.8mm;font-variant-numeric:tabular-nums}
+.c .t{font-size:9.5pt;font-weight:700;letter-spacing:-.02em;color:var(--ink);line-height:1.1;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.c .n{font:700 27pt/1 var(--num);letter-spacing:-.02em;margin:1.4mm 0 1.8mm;font-variant-numeric:tabular-nums}
 .c .f{font-size:7.5pt;font-weight:600;color:var(--ink2);border-bottom:.25mm solid var(--ink);padding-bottom:.8mm;margin-bottom:1.8mm}
 .c .g{display:flex;gap:1.1mm;flex-wrap:wrap;font-size:6.8pt;font-weight:600}
 .c .g span{border:.2mm solid #cfc6b4;border-radius:1.2mm;padding:.3mm 1.2mm}
@@ -69,9 +68,9 @@ select{font:500 15px/1.3 var(--sans);color:var(--ink);border:1px solid var(--lin
   <p class="muted" id="info"></p>
 </div>
 <div class="sheet" id="sheet"></div>
-<script src="config.js?v=202612061210"></script>
-<script src="js/mock.js?v=202612061210"></script>
-<script src="js/vendor/qrcode.js?v=202612061210"></script>
+<script src="config.js?v=202612061629"></script>
+<script src="js/mock.js?v=202612061629"></script>
+<script src="js/vendor/qrcode.js?v=202612061629"></script>
 <script>
 {
   const $ = s => document.querySelector(s);

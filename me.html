@@ -4,45 +4,44 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>내 지갑 · 경제 카지노</title>
-<meta name="theme-color" content="#060c09">
+<meta name="theme-color" content="#f2f4f6">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.css" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="css/style.css?v=202612061210">
+<link rel="stylesheet" href="css/style.css?v=202612061629">
 <style>
-/* 학생 휴대폰용 '내 지갑': 금빛 가격표에 잔액, 아래에 게임별 남은 기회 */
+/* 학생 휴대폰용 '내 지갑': 잔액을 크게, 아래에 게임별 남은 기회 */
 body{min-height:100vh;min-height:100dvh}
-.mtop{padding:22px 20px 70px;text-align:center;background:radial-gradient(120% 140% at 50% 0%,#164f3a 0%,#0a241a 55%,var(--page) 100%)}
-.mtop h1{font-size:28px;font-weight:800;letter-spacing:-.035em;background:linear-gradient(180deg,#fbe7b0,#d9b45a 62%,#b48d3e);-webkit-background-clip:text;background-clip:text;color:transparent}
-.mtop small{display:block;margin-top:2px;color:var(--ink-3);font-size:13px;font-weight:500}
-.mwrap{max-width:480px;margin:-52px auto 0;padding:0 16px 40px}
-.mtag{position:relative;border-radius:22px;padding:36px 22px 22px;text-align:center;color:#21180a;background:linear-gradient(180deg,#f8e4a8 0%,#e6c068 100%);box-shadow:0 1px 0 rgba(255,255,255,.6) inset,0 -1px 0 rgba(0,0,0,.15) inset,0 30px 50px -24px rgba(0,0,0,.9)}
-.mtag::before{content:"";position:absolute;top:13px;left:50%;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:var(--page);box-shadow:inset 0 2px 3px rgba(0,0,0,.4)}
-.mtag .who{font-weight:700;font-size:16px;color:#4d3a12}
-.mtag .who span{opacity:.65;font-weight:600}
-.mtag .bal{font:800 clamp(44px,13.5vw,60px)/1.06 var(--num);letter-spacing:-.03em;margin:6px 0 4px;white-space:nowrap;font-variant-numeric:tabular-nums}
-.mtag .chg{font:650 15px/1.4 var(--num);font-variant-numeric:tabular-nums}
-.mtag .chg.up{color:#0d6a3c}.mtag .chg.down{color:#a3172a}
-.mtag .rank{margin-top:14px;border-top:1px dashed rgba(60,40,10,.35);padding-top:12px;font-weight:700;font-size:16px}
-.games{list-style:none;margin:16px 0 0;padding:0;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-l);overflow:hidden}
-.games li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:15px 18px;font-weight:600;font-size:16px}
+.mtop{max-width:480px;margin:0 auto;padding:28px 20px 8px}
+.mtop h1{font-size:24px;font-weight:700;letter-spacing:-.03em}
+.mtop small{display:block;margin-top:2px;color:var(--ink-3);font-size:14px}
+.mwrap{max-width:480px;margin:0 auto;padding:8px 16px 40px}
+.mtag{background:var(--paper);border-radius:var(--r-l);padding:24px 22px}
+.mtag .who{font-weight:600;font-size:16px;color:var(--ink-2)}
+.mtag .who span{color:var(--ink-3);font-weight:500}
+.mtag .bal{font:700 clamp(40px,12vw,52px)/1.15 var(--num);letter-spacing:-.03em;margin:6px 0 6px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.mtag .chg{font-size:15px;font-weight:600;font-variant-numeric:tabular-nums}
+.mtag .chg.up{color:var(--ok)}.mtag .chg.down{color:var(--bad)}
+.mtag .rank{margin-top:16px;padding-top:14px;border-top:1px solid var(--line);font-weight:600;font-size:15px}
+.games{list-style:none;margin:12px 0 0;padding:4px 22px;background:var(--paper);border-radius:var(--r-l)}
+.games li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:15px 0;font-weight:600;font-size:16px}
 .games li+li{border-top:1px solid var(--line)}
 .games li b{white-space:nowrap;font-size:15px;font-weight:600}
 .games li.done b{color:var(--ink-3)}
-.games li.left b{color:var(--gold-hi)}
-.mfoot{margin-top:16px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.games li.left b{color:var(--accent)}
+.mfoot{margin-top:16px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:0 4px}
 .mfoot .muted{font-size:13px}
 .mfoot .btn{min-height:44px;font-size:15px;padding:8px 18px}
-.state{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-xl);padding:32px 22px;text-align:center}
-.state h2{font-size:22px;margin-bottom:6px}
+.state{background:var(--paper);border-radius:var(--r-l);padding:32px 22px;text-align:center}
+.state h2{font-size:20px;margin-bottom:6px}
 </style>
 </head>
 <body>
-<header class="mtop"><h1>내 지갑</h1><small>경제 카지노 · 보기 전용</small></header>
+<header class="mtop"><h1>내 지갑</h1><small>경제 카지노</small></header>
 <main class="mwrap" id="app" aria-live="polite"><div class="state"><p class="muted"><span class="spinner"></span>불러오는 중…</p></div></main>
 
-<script src="config.js?v=202612061210"></script>
-<script src="js/mock.js?v=202612061210"></script>
+<script src="config.js?v=202612061629"></script>
+<script src="js/mock.js?v=202612061629"></script>
 <script>
 {
   const $ = s => document.querySelector(s);
@@ -74,17 +73,18 @@ body{min-height:100vh;min-height:100dvh}
     const lim = r.limits || {}, cnt = r.plays || {};
     const rows = GAMES.filter(([b]) => b !== 'stock' || cnt.stock).map(([b, name]) => {
       const max = lim[b] || 1, used = cnt[b] || 0, left = Math.max(0, max - used);
+      if (r.settled) return `<li class="done"><span>${name}</span><b>${used ? `${used}번 참여` : '참여 안 함'}</b></li>`;
       return `<li class="${left ? 'left' : 'done'}"><span>${name}</span><b>${left ? `${left}번 남음` : '참여 완료'}${max > 1 ? ` (${used}/${max})` : ''}</b></li>`;
     });
-    rows.push(`<li class="${r.invested ? 'done' : 'left'}"><span>모의투자</span><b>${r.invested ? '투자 완료 · 결과는 축제 끝에' : '아직 안 함'}</b></li>`);
+    rows.push(`<li class="${r.invested || r.settled ? 'done' : 'left'}"><span>모의투자</span><b>${r.invested ? '투자함 · 결과는 축제 끝에 발표' : r.settled ? '참여 안 함' : '아직 안 함'}</b></li>`);
     $('#app').innerHTML = `<div class="mtag">
         <div class="who">${esc(r.nickname)} <span>· ${esc(r.id)}번</span></div>
         <div class="bal">${won(now)}원</div>
         <div class="chg ${diff >= 0 ? 'up' : 'down'}">시작 ${won(r.start)}원보다 ${diff >= 0 ? '+' : '−'}${won(Math.abs(diff))}원 (${diff >= 0 ? '+' : '−'}${Math.abs(pct).toFixed(1)}%)</div>
-        ${r.settled ? `<div class="rank">최종 정산 완료 · 현재 ${r.rank}위 / ${r.total}명</div>` : r.pending ? '<div class="rank">게임 진행 중이에요</div>' : ''}
+        ${r.settled ? `<div class="rank">정산을 마쳤어요 · 지금 ${r.total}명 중 ${r.rank}위</div>` : r.pending ? '<div class="rank">지금 게임을 하고 있어요</div>' : ''}
       </div>
       <ul class="games">${rows.join('')}</ul>
-      <div class="mfoot"><span class="muted">${new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' })} 기준 · 게임은 부스에서만 할 수 있어요</span><button class="btn ghost" id="re">새로고침</button></div>`;
+      <div class="mfoot"><span class="muted">${new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' })} 기준</span><button class="btn ghost" id="re">새로고침</button></div>`;
     $('#re').onclick = load;
   }
   load();

@@ -32,21 +32,20 @@
     const w = r.wallet, m = w.balance;
     if (w.settled) { msg(box, 'err', `${w.id}번 ${w.nickname} 님은 이미 정산했어요. 최종 금액 ${won(w.final)}원.`); card.clear(); paintTiers(w.final); return; }
     const tr = tierOf(m), rank = hallData.list.filter(x => x.final >= m).length + 1;
-    const pend = r.pending.length ? `<p class="err">끝나지 않은 게임이 있어요: ${r.pending.map(p => esc(F.BOOTH_NAMES[p.booth] || p.booth)).join(', ')}. 그 부스에서 먼저 마무리해 주세요.</p>` : '';
+    const pend = r.pending.length ? `<p class="err">끝나지 않은 게임이 있어요: ${r.pending.map(p => esc(F.BOOTH_NAMES[p.booth] || p.booth)).join(', ')}. 그 게임을 먼저 마무리해 주세요.</p>` : '';
     const notPlayed = ['anchor', 'stock', 'blackjack', 'invest'].filter(b => !r.played.includes(b)).map(b => F.BOOTH_NAMES[b]);
-    box.innerHTML = `<div class="wal"><span><b>${esc(w.nickname)}</b> <span class="muted">${esc(w.id)}번</span></span><span class="bal">${won(m)}원</span></div>
-      <div class="payout"><div class="lab">${tr ? esc(tr.name) : '상품 없음'}</div><div class="amt">${pctTxt(m)}</div>
-      <p>시작 ${won(state.start)}원 → ${won(m)}원 · 손익 ${sign(m - state.start)}원 · 예상 순위 ${rank}위</p></div>
-      ${notPlayed.length ? `<p class="muted">아직 안 한 게임: ${esc(notPlayed.join(', '))}. 정산하면 더 이상 참여할 수 없어요.</p>` : ''}
+    box.innerHTML = `<div class="result"><p class="lab">${esc(w.nickname)} 님(${esc(w.id)}번)의 최종 금액</p><div class="amt">${won(m)}원</div>
+      <dl class="rows"><div><dt>수익률</dt><dd class="${m >= state.start ? 'okc' : 'badc'}">${pctTxt(m)} (${sign(m - state.start)}원)</dd></div><div><dt>예상 순위</dt><dd>${rank}위</dd></div><div><dt>받을 상품</dt><dd>${tr ? esc(tr.name) : '없음'}</dd></div></dl></div>
+      ${notPlayed.length ? `<p class="note">아직 안 한 게임: ${esc(notPlayed.join(', '))}. 정산하면 더 이상 참여할 수 없어요.</p>` : ''}
       ${pend}<div id="stMsg"></div>
-      <div class="btns"><button class="btn red" id="stGo" ${r.pending.length ? 'disabled' : ''}>정산 확정하고 명예의 전당에 등록</button><button class="btn ghost" id="stCancel">취소</button></div>`;
+      <div class="btns" style="margin-top:16px"><button class="btn primary" id="stGo" ${r.pending.length ? 'disabled' : ''}>정산하고 명예의 전당에 올리기</button><button class="btn ghost" id="stCancel">취소</button></div>`;
     paintTiers(m);
     $('#stCancel').onclick = reset;
     $('#stGo').onclick = async () => {
       $('#stGo').disabled = true; msg($('#stMsg'), 'wait', '정산하는 중…');
       const s = await api('settle', { id: w.id });
       if (!s.ok) { msg($('#stMsg'), 'err', s.msg); $('#stGo').disabled = false; return; }
-      reset(); msg($('#stBox'), 'ok', `${s.nickname} 님 정산 완료 · 최종 ${won(s.final)}원 · ${s.rank}위 / ${s.total}명 · ${tierOf(s.final)?.name || '상품 없음'}`);
+      reset(); msg($('#stBox'), 'ok', `${s.nickname} 님 정산을 마쳤어요. 최종 ${won(s.final)}원 · ${s.total}명 중 ${s.rank}위 · ${tierOf(s.final)?.name || '상품 없음'}`);
       paintTiers(s.final); await loadHall(); paintList();
     };
   }
@@ -66,13 +65,13 @@
     if (!ok) return;
     const list = hallData.list, all = hallData.settledCount;
     const best = list[0], avg = list.length ? list.reduce((s, x) => s + pct(x.final), 0) / list.length : 0;
-    $('#hSub').textContent = `입장 ${won(state.start)}원으로 시작 · 경제 카지노`;
+    $('#hSub').textContent = `경제 카지노 · ${won(state.start)}원으로 시작해서 가장 많이 불린 사람`;
     $('#hStats').innerHTML = `<div><small>도전자</small><b>${all}명</b></div><div><small>평균 수익률</small><b>${list.length ? (avg >= 0 ? '+' : '−') + Math.abs(avg).toFixed(1) + '%' : '-'}</b></div><div><small>최고 수익률</small><b>${best ? pctTxt(best.final) : '-'}</b></div>`;
     $('#hPod').innerHTML = [1, 0, 2].map(i => { const x = list[i]; return `<div class="pod p${i + 1} ${x ? '' : 'empty'}"><div class="who">${x ? esc(x.nickname) : '도전 대기'}</div>
       <div class="amt">${x ? won(x.final) + '원' : '&nbsp;'}</div><div class="pct">${x ? pctTxt(x.final) : '&nbsp;'}</div><div class="block">${i + 1}</div></div>` }).join('');
     const newest = list.length ? Math.max(...list.map(x => x.t || 0)) : 0;
     const rest = list.slice(3);
-    $('#hList').innerHTML = rest.length ? rest.map((x, k) => `<li class="${x.t === newest && lastNewest !== null && newest !== lastNewest ? 'new' : ''}"><b>${k + 4}</b><span class="n">${esc(x.nickname)}</span><span class="s">${won(x.final)}원</span><span class="p">${pctTxt(x.final)}</span></li>`).join('') : '<li class="empty">4위부터 이곳에 차례로 표시돼요.</li>';
+    $('#hList').innerHTML = rest.length ? rest.map((x, k) => `<li class="${x.t === newest && lastNewest !== null && newest !== lastNewest ? 'new' : ''}"><b>${k + 4}</b><span class="n">${esc(x.nickname)}</span><span class="s">${won(x.final)}원</span><span class="p">${pctTxt(x.final)}</span></li>`).join('') : '<li class="empty">4위부터는 여기에 차례로 나와요.</li>';
     lastNewest = newest;
   }
   /* 4위 이하 목록 자동 스크롤 */

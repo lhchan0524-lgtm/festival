@@ -209,13 +209,13 @@ window.F = (() => {
   function msg(el, kind, text) { el.innerHTML = text ? `<p class="${kind === 'ok' ? 'okbox' : kind === 'err' ? 'err' : 'muted'}">${kind === 'wait' ? '<span class="spinner"></span>' : ''}${esc(text)}</p>` : ''; }
   const fmtTime = t => t ? new Date(t).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' }) : '';
   /* ---------- 이해를 돕는 안내 조각 ----------
-     flow: 게임 전체 단계 표시 (cur = 지금 단계, 0부터)
-     todo: '지금 할 일' 한 줄 안내 (html: 미리 정해 둔 글만 넣어요)
-     howto: 시작 화면의 게임 방법 카드 [[제목, 설명], …]
+     flow: 진행 막대 (cur = 지금 단계, 0부터 / label 을 주면 단계 이름 대신 표시)
+     todo: 한 줄 안내 (html: 미리 정해 둔 글만 넣어요)
+     howto: 시작 화면의 게임 방법 ['한 줄 설명', …]
      coins: 카지노 칩 모양 베팅 버튼 */
-  const flow = (steps, cur) => `<ol class="flow" aria-label="진행 단계">${steps.map((t, i) => `<li class="${i < cur ? 'done' : i === cur ? 'on' : ''}"${i === cur ? ' aria-current="step"' : ''}><b>${i < cur ? '✓' : i + 1}</b><span>${esc(t)}</span></li>`).join('')}</ol>`;
-  const todo = html => `<div class="todo" role="status"><b>지금 할 일</b><span>${html}</span></div>`;
-  const howto = items => `<ol class="howto">${items.map((it, i) => `<li><i>${i + 1}</i><div><b>${esc(it[0])}</b><span>${esc(it[1])}</span></div></li>`).join('')}</ol>`;
+  const flow = (steps, cur, label) => `<div class="flow"><ol aria-hidden="true">${steps.map((t, i) => `<li class="${i <= cur ? 'on' : ''}"></li>`).join('')}</ol><span><span class="sr">${steps.length}단계 중 ${cur + 1}단계: </span>${esc(label || steps[cur])}</span></div>`;
+  const todo = html => `<p class="todo" role="status">${html}</p>`;
+  const howto = items => `<ol class="howto">${items.map(t => `<li>${esc(t)}</li>`).join('')}</ol>`;
   const COIN = { 5000: ['c5', '5천'], 10000: ['c10', '1만'], 20000: ['c20', '2만'], 30000: ['c30', '3만'], 50000: ['c50', '5만'], 100000: ['c100', '10만'] };
   const coins = (values, allIn) => `<div class="chips coins">${values.map(v => `<button class="chip coin ${COIN[v] ? COIN[v][0] : 'c10'}" data-b="${v}" aria-pressed="false" aria-label="${won(v)}원">${COIN[v] ? COIN[v][1] : won(v)}<small>원</small></button>`).join('')}${allIn ? `<button class="chip coin call" data-b="${allIn}" aria-pressed="false" aria-label="전부 ${won(allIn)}원">전부<small>${won(allIn)}</small></button>` : ''}</div>`;
   const BOOTH_NAMES = { anchor: '앵커 게임', stock: '배율 주식', blackjack: '블랙잭', invest: '모의투자', entry: '입구', exit: '정산', admin: '관리자' };

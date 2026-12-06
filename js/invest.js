@@ -7,20 +7,19 @@
   let card = null, alloc = null, who = null, predict = null;
   const STEPS = ['카드 확인', '나눠 담기', '수익률 예측', '완료'];
   const pctTxt = v => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(1) + '%';
-  const newsHtml = () => `<div class="news">${S.news.map((n, i) => `<article><small>가상 뉴스 ${i + 1}</small><h3>${esc(n.h)}</h3><p>${esc(n.b)}</p></article>`).join('')}</div>`;
+  const newsHtml = () => `<div class="news">${S.news.map((n, i) => `<article><small>뉴스 ${i + 1}</small><h3>${esc(n.h)}</h3><p>${esc(n.b)}</p></article>`).join('')}</div>`;
 
   function intro(note) {
     alloc = null; who = null;
-    $('#ivBoard').innerHTML = `${F.flow(STEPS, 0)}<div class="kicker">게임 4 · 마무리 이벤트 · 지갑 돈은 쓰지 않아요</div>
-      <h2 class="big">${esc(S.title)}</h2>
+    $('#ivBoard').innerHTML = `${F.flow(STEPS, 0)}
+      <h2 class="title">${esc(S.title)}</h2>
+      <p class="sub">지갑 돈은 쓰지 않는 마무리 이벤트예요. 가상 투자금 ${won(S.budget / 10000)}만 원을 나눠 담고, 축제가 끝나면 수익률이 가장 높은 사람에게 상품을 드려요.</p>
       ${F.howto([
-        ['뉴스 읽기', '아래 가상 뉴스를 읽고 어떤 상품이 오를지 생각해요.'],
-        [`${won(S.budget / 10000)}만 원 나눠 담기`, `가상 투자금을 상품에 나눠 담아요. 한 상품엔 최대 ${won(S.maxShare / 10000)}만 원!`],
-        ['수익률 예측', '가장 많이 오를 상품이 몇 % 오를지 예측해요.'],
-        ['결과는 축제 끝에', '수익률 1등에게 특별 상품이 있어요.']])}
+        '아래 가상 뉴스를 읽고 어떤 상품이 오를지 생각해요.',
+        `${won(S.budget / 10000)}만 원을 상품에 나눠 담아요. 한 상품에는 ${won(S.maxShare / 10000)}만 원까지 담을 수 있어요.`,
+        '가장 많이 오를 상품이 몇 % 오를지 적어요. 수익률이 같을 때 순위를 정하는 데 써요.'])}
       ${newsHtml()}
-      <div style="height:16px"></div>
-      ${F.todo('뉴스를 다 읽었으면 운영진에게 <em>참가 카드</em>를 보여 주세요.')}
+      ${F.todo('뉴스를 다 읽었으면 운영진이 참가 카드의 QR을 찍어요.')}
       <div class="cardin" data-card="invest"></div>
       <div id="ivMsg">${note ? `<p class="okbox">${esc(note)}</p>` : ''}</div>`;
     card = F.cardInput('invest', lookup);
@@ -30,7 +29,7 @@
     msg($('#ivMsg'), 'wait', `${id}번 카드를 확인하는 중…`);
     const r = await api('investGet', { id });
     if (!r.ok) { msg($('#ivMsg'), 'err', r.msg); card.clear(); card.focus(); return; }
-    if (r.revealed) { msg($('#ivMsg'), 'err', '결과가 이미 공개돼서 더 이상 투자할 수 없어요.'); card.clear(); return; }
+    if (r.revealed) { msg($('#ivMsg'), 'err', '결과가 이미 공개돼서 이제는 투자할 수 없어요.'); card.clear(); return; }
     if (r.vote) { msg($('#ivMsg'), 'err', `${id}번 ${r.nickname} 님은 이미 투자했어요: ${summary(r.vote.alloc)}`); card.clear(); return; }
     predict = null;
     who = { id, nickname: r.nickname }; alloc = Object.fromEntries(PK.map(k => [k, 0])); allocScreen();
@@ -41,22 +40,20 @@
   /* 배분 화면: 상품마다 슬라이더(10만 원 단위, 최대 70만 원) + '남은 돈 전부' 버튼. 다시 그리지 않고 값만 바꿔서 끌기가 끊기지 않게 */
   function allocScreen() {
     const N = S.maxShare / S.step, CAP = S.maxShare;
-    $('#ivBoard').innerHTML = `${F.flow(STEPS, 1)}<div class="kicker">모의투자 · ${esc(who.nickname)} · ${esc(who.id)}번</div>
-      <h2 class="big">${esc(S.title)}</h2>
-      ${F.todo(`막대를 끌어 <em>${won(S.budget / 10000)}만 원</em>을 나눠 담으세요. 남은 투자금이 <em>0원</em>이 되면 다음으로!`)}
+    $('#ivBoard').innerHTML = `${F.flow(STEPS, 1)}
+      <h2 class="title">${won(S.budget / 10000)}만 원을 나눠 담아 주세요</h2>
+      <p class="sub">${esc(who.nickname)} 님(${esc(who.id)}번) · 막대를 밀어서 정해요. 한 상품에는 ${won(CAP / 10000)}만 원까지, ${won(S.step / 10000)}만 원 단위로 담을 수 있어요.</p>
       <details class="newsfold"><summary>뉴스 다시 보기</summary>${newsHtml()}</details>
-      <div class="quick"><span class="muted">한 상품에 최대 ${won(CAP)}원 · 분산투자 규칙</span><button class="chip" data-clear>모두 비우기</button></div>
       <div class="alloc">${S.products.map(p => `<div class="arow" data-row="${p.key}">
-          <div class="ahead"><b>${esc(p.name)}</b> <span class="risk">${esc(p.risk)}</span><span class="aval" data-val="${p.key}">0원</span></div>
-          <span class="muted">${esc(p.desc)}</span>
-          <div class="aslide"><div class="atrack"><input type="range" min="0" max="${N}" step="1" value="0" data-r="${p.key}" aria-label="${esc(p.name)} 투자 금액">
-          <div class="ticks" aria-hidden="true"><span>0</span><span>${won(CAP / 2 / 10000)}만</span><span>${won(CAP / 10000)}만 (최대)</span></div></div>
+          <div class="ahead"><b>${esc(p.name)}</b><span class="risk">${esc(p.risk)}</span><span class="aval" data-val="${p.key}">0원</span></div>
+          <p class="adesc">${esc(p.desc)}</p>
+          <div class="aslide"><div class="atrack"><input type="range" min="0" max="${N}" step="1" value="0" data-r="${p.key}" aria-label="${esc(p.name)}에 담을 금액">
+          <div class="ticks" aria-hidden="true"><span>0</span><span>${won(CAP / 2 / 10000)}만</span><span>${won(CAP / 10000)}만</span></div></div>
           <button class="btn ghost sm" data-rest="${p.key}">남은 돈 넣기</button></div>
         </div>`).join('')}</div>
-      <div class="wal"><span>남은 투자금</span><span class="bal" id="ivLeft"></span></div>
+      <div class="leftrow"><span>남은 투자금</span><b id="ivLeft"></b><button class="btn ghost sm" data-clear>모두 비우기</button></div>
       <div id="ivErr"></div>
-      <div class="btns"><button class="btn red" id="ivGo" disabled>다음: 수익률 예측</button><button class="btn ghost" id="ivCancel">취소</button></div>
-      <p class="muted">막대를 끌어서 정하거나, '남은 돈 넣기'를 누르세요(최대 ${won(CAP)}원까지). ${won(S.step)}원 단위예요.</p>`;
+      <div class="btns"><button class="btn primary" id="ivGo" disabled>다음</button><button class="btn ghost" id="ivCancel">취소</button></div>`;
     const sync = () => {
       const left = S.budget - used();
       PK.forEach(k => {
@@ -84,16 +81,15 @@
 
   /* 예측 화면: 동점일 때 순위를 가르는 질문 (키패드로 % 입력) */
   function predictScreen() {
-    $('#ivBoard').innerHTML = `${F.flow(STEPS, 2)}<div class="kicker">모의투자 · ${esc(who.nickname)} · ${esc(who.id)}번 · 마지막 질문</div>
-      <h2 class="big">${esc(S.predict)}</h2>
-      ${F.todo('키패드로 숫자를 넣고 <em>이대로 투자하기</em>를 누르세요.')}
-      <p class="lead">수익률이 같은 사람이 여럿이면, 실제로 가장 많이 오른 상품의 수익률에 <b>더 가깝게 예측한 사람</b>이 위로 가요.</p>
-      <div class="wal"><span>내 투자</span><span class="muted" style="text-align:right">${esc(summary(alloc))}</span></div>
-      <div class="money"><input id="ivPred" inputmode="none" autocomplete="off" placeholder="0" aria-label="예측 수익률"><span>%</span></div>
+    $('#ivBoard').innerHTML = `${F.flow(STEPS, 2)}
+      <h2 class="title">${esc(S.predict)}</h2>
+      <p class="sub">수익률이 같은 사람이 여럿이면, 실제로 가장 많이 오른 상품의 수익률에 더 가깝게 적은 사람이 순위가 높아요.</p>
+      <dl class="rows"><div><dt>내 투자</dt><dd>${esc(summary(alloc))}</dd></div></dl>
+      <div class="money" style="margin-top:20px"><input id="ivPred" inputmode="none" autocomplete="off" placeholder="0" aria-label="예측 수익률"><span>%</span></div>
       <div id="ivErr"></div>
-      <div class="btns kbonly"><button class="btn red" id="ivGo2" disabled>이대로 투자하기</button></div>
-      <div class="btns"><button class="btn ghost" id="ivBack">배분 다시 하기</button></div>
-      <p class="muted">투자하면 바꿀 수 없어요.</p>`;
+      <div class="btns kbonly"><button class="btn primary" id="ivGo2" disabled>이대로 투자하기</button></div>
+      <div class="btns"><button class="btn ghost" id="ivBack">다시 나눠 담기</button></div>
+      <p class="note">투자하고 나면 바꿀 수 없어요.</p>`;
     const inp = $('#ivPred');
     if (predict != null) inp.value = predict;
     const ok = () => { const v = inp.value.replace(/[^0-9]/g, ''); return v !== '' && +v <= 1000 ? +v : null; };
@@ -104,12 +100,12 @@
     $('#ivBack').onclick = () => { predict = ok(); allocScreen(); };
     async function submit() {
       const v = ok();
-      if (v == null) { msg($('#ivErr'), 'err', '0 ~ 1000 사이의 숫자로 입력해 주세요.'); return; }
+      if (v == null) { msg($('#ivErr'), 'err', '0부터 1000 사이의 숫자로 적어 주세요.'); return; }
       predict = v; msg($('#ivErr'), 'wait', '투자 기록을 저장하는 중…');
       const r = await api('invest', { id: who.id, alloc, predict: v });
       if (!r.ok) { msg($('#ivErr'), 'err', r.msg); return; }
       const log = store.get('iv_log', []); log.unshift({ id: who.id, n: who.nickname, a: Object.assign({}, alloc), p: v, t: Date.now() }); store.set('iv_log', log.slice(0, 500));
-      intro(`${who.nickname} 님 투자 완료! ${summary(alloc)} · 예측 +${v}%. 결과는 축제가 끝날 때 발표돼요.`);
+      intro(`${who.nickname} 님의 투자를 받았어요. ${summary(alloc)} · 예측 +${v}%. 결과는 축제가 끝날 때 발표해요.`);
       side();
     }
   }
@@ -132,7 +128,7 @@
     if (!r.revealed) {
       $('#rvTitle').textContent = '모의투자 결과 발표';
       $('#rvMain').innerHTML = `<h2 class="rvh">학생들이 가장 많이 투자한 상품</h2><div class="rvbars">${S.products.map(p => { const v = (r.popular[p.key] || 0) / total * 100; return `<div class="rvb"><span>${esc(p.name)}</span><div><i style="width:${v}%"></i></div><b>${v.toFixed(0)}%</b></div>` }).join('')}</div>
-        <p class="rvwait">결과는 곧 공개됩니다!</p>`;
+        <p class="rvwait">결과는 축제가 끝나면 공개해요</p>`;
       $('#rvPod').innerHTML = ''; $('#rvList').innerHTML = ''; $('#rvNote').textContent = '수익률이 같으면 가장 많이 오른 상품의 수익률에 더 가깝게 예측한 사람이 위'; return;
     }
     $('#rvTitle').textContent = '모의투자 결과';
