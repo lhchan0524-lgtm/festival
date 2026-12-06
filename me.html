@@ -4,46 +4,45 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>내 지갑 · 경제 카지노</title>
-<meta name="theme-color" content="#070505">
+<meta name="theme-color" content="#060c09">
 <link rel="icon" href="icons/icon-192.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;600;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=202612052239">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.css" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="css/style.css?v=202612061210">
 <style>
-/* 학생 휴대폰용 '내 지갑': 큰 가격표에 잔액, 아래에 게임별 남은 기회 */
-body{min-height:100vh}
-.mtop{background:linear-gradient(180deg,#171211,#070505);border-bottom:3px solid var(--gold);color:var(--ink);padding:18px 20px 64px;text-align:center}
-.mtop h1{background:linear-gradient(180deg,#fff1b8,#f2c14e 50%,#b8862a);-webkit-background-clip:text;background-clip:text;color:transparent}
-.mtop small{color:var(--sub)}
-.mtop h1{font-size:30px}
-.mtop small{opacity:.9}
-.mwrap{max-width:520px;margin:-50px auto 0;padding:0 16px 40px}
-.mtag{position:relative;background:var(--hi);color:#1a1110;border-radius:22px;padding:34px 20px 24px;text-align:center;box-shadow:0 14px 0 -4px rgba(0,0,0,.12),0 26px 40px -18px rgba(120,30,10,.45)}
-.mtag::before{content:"";position:absolute;top:12px;left:50%;width:16px;height:16px;margin-left:-8px;border-radius:50%;background:var(--bg);box-shadow:inset 0 2px 3px rgba(0,0,0,.3)}
-.mtag .who{font-weight:800;font-size:18px}
-.mtag .bal{font-family:"Black Han Sans",sans-serif;font-size:clamp(44px,14vw,64px);line-height:1.05;margin:8px 0 4px;white-space:nowrap;font-variant-numeric:tabular-nums}
-.mtag .chg{font-weight:800;font-size:17px}
-.mtag .chg.up{color:#0b6b3a}.mtag .chg.down{color:#a3141f}
-.mtag{background:linear-gradient(180deg,#ffe6a0,#f2c14e 60%,#d9a63a)!important;border:3px solid #7a5a14}
-.state{border-color:#b8892c!important}
-.mtag .rank{margin-top:10px;border-top:2px dashed rgba(0,0,0,.25);padding-top:10px;font-weight:800;font-size:18px}
-.games{list-style:none;margin:18px 0 0;padding:0;display:grid;gap:8px}
-.games li{display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--paper);border:2px solid #b8892c;border-radius:14px;padding:14px 16px;font-weight:600}
-.games li b{white-space:nowrap}
-.games li.done b{color:var(--sub)}
-.games li.left b{color:var(--hi)}
+/* 학생 휴대폰용 '내 지갑': 금빛 가격표에 잔액, 아래에 게임별 남은 기회 */
+body{min-height:100vh;min-height:100dvh}
+.mtop{padding:22px 20px 70px;text-align:center;background:radial-gradient(120% 140% at 50% 0%,#164f3a 0%,#0a241a 55%,var(--page) 100%)}
+.mtop h1{font-size:28px;font-weight:800;letter-spacing:-.035em;background:linear-gradient(180deg,#fbe7b0,#d9b45a 62%,#b48d3e);-webkit-background-clip:text;background-clip:text;color:transparent}
+.mtop small{display:block;margin-top:2px;color:var(--ink-3);font-size:13px;font-weight:500}
+.mwrap{max-width:480px;margin:-52px auto 0;padding:0 16px 40px}
+.mtag{position:relative;border-radius:22px;padding:36px 22px 22px;text-align:center;color:#21180a;background:linear-gradient(180deg,#f8e4a8 0%,#e6c068 100%);box-shadow:0 1px 0 rgba(255,255,255,.6) inset,0 -1px 0 rgba(0,0,0,.15) inset,0 30px 50px -24px rgba(0,0,0,.9)}
+.mtag::before{content:"";position:absolute;top:13px;left:50%;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:var(--page);box-shadow:inset 0 2px 3px rgba(0,0,0,.4)}
+.mtag .who{font-weight:700;font-size:16px;color:#4d3a12}
+.mtag .who span{opacity:.65;font-weight:600}
+.mtag .bal{font:800 clamp(44px,13.5vw,60px)/1.06 var(--num);letter-spacing:-.03em;margin:6px 0 4px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.mtag .chg{font:650 15px/1.4 var(--num);font-variant-numeric:tabular-nums}
+.mtag .chg.up{color:#0d6a3c}.mtag .chg.down{color:#a3172a}
+.mtag .rank{margin-top:14px;border-top:1px dashed rgba(60,40,10,.35);padding-top:12px;font-weight:700;font-size:16px}
+.games{list-style:none;margin:16px 0 0;padding:0;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-l);overflow:hidden}
+.games li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:15px 18px;font-weight:600;font-size:16px}
+.games li+li{border-top:1px solid var(--line)}
+.games li b{white-space:nowrap;font-size:15px;font-weight:600}
+.games li.done b{color:var(--ink-3)}
+.games li.left b{color:var(--gold-hi)}
 .mfoot{margin-top:16px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
-.mfoot .btn{min-height:48px;font-size:16px;padding:10px 18px}
-.state{background:var(--paper);border:2px solid var(--line);border-radius:18px;padding:28px 20px;text-align:center}
-.state h2{font-size:26px;margin-bottom:8px}
+.mfoot .muted{font-size:13px}
+.mfoot .btn{min-height:44px;font-size:15px;padding:8px 18px}
+.state{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-xl);padding:32px 22px;text-align:center}
+.state h2{font-size:22px;margin-bottom:6px}
 </style>
 </head>
 <body>
 <header class="mtop"><h1>내 지갑</h1><small>경제 카지노 · 보기 전용</small></header>
 <main class="mwrap" id="app" aria-live="polite"><div class="state"><p class="muted"><span class="spinner"></span>불러오는 중…</p></div></main>
 
-<script src="config.js?v=202612052239"></script>
-<script src="js/mock.js?v=202612052239"></script>
+<script src="config.js?v=202612061210"></script>
+<script src="js/mock.js?v=202612061210"></script>
 <script>
 {
   const $ = s => document.querySelector(s);
@@ -79,7 +78,7 @@ body{min-height:100vh}
     });
     rows.push(`<li class="${r.invested ? 'done' : 'left'}"><span>모의투자</span><b>${r.invested ? '투자 완료 · 결과는 축제 끝에' : '아직 안 함'}</b></li>`);
     $('#app').innerHTML = `<div class="mtag">
-        <div class="who">${esc(r.nickname)} <span style="opacity:.6">· ${esc(r.id)}번</span></div>
+        <div class="who">${esc(r.nickname)} <span>· ${esc(r.id)}번</span></div>
         <div class="bal">${won(now)}원</div>
         <div class="chg ${diff >= 0 ? 'up' : 'down'}">시작 ${won(r.start)}원보다 ${diff >= 0 ? '+' : '−'}${won(Math.abs(diff))}원 (${diff >= 0 ? '+' : '−'}${Math.abs(pct).toFixed(1)}%)</div>
         ${r.settled ? `<div class="rank">최종 정산 완료 · 현재 ${r.rank}위 / ${r.total}명</div>` : r.pending ? '<div class="rank">게임 진행 중이에요</div>' : ''}

@@ -57,8 +57,7 @@
   function intro(note) {
     G = null; W = null;
     const act = store.get('anc_active', null);
-    render(`<div class="stage"><div>
-      ${F.flow(STEPS, 0)}
+    render(`${F.flow(STEPS, 0)}<div class="stage"><div>
       <div class="kicker">게임 1 · 행동경제학</div>
       <h2 class="big">앵커에 흔들리지 말고 가격을 맞혀라</h2>
       ${F.howto([
@@ -100,8 +99,7 @@
     const max = Math.min(cfg.max, W.balance);
     const presets = [5000, 10000, 20000, 30000, 50000, 100000].filter(v => v >= cfg.min && v <= max);
     let bet = 0;
-    render(`<div class="stage"><div>
-      ${F.flow(STEPS, 1)}
+    render(`${F.flow(STEPS, 1)}<div class="stage"><div>
       <div class="wal"><span><b>${esc(W.nickname)}</b> <span class="muted">${esc(W.id)}번 · 내 돈</span></span><span class="bal">${won(W.balance)}원</span></div>
       ${F.todo('칩을 눌러 <em>걸 금액</em>을 고르고 <em>베팅하고 시작</em>을 누르세요.')}
       ${oddsList()}

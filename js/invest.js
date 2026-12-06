@@ -49,9 +49,9 @@
       <div class="alloc">${S.products.map(p => `<div class="arow" data-row="${p.key}">
           <div class="ahead"><b>${esc(p.name)}</b> <span class="risk">${esc(p.risk)}</span><span class="aval" data-val="${p.key}">0원</span></div>
           <span class="muted">${esc(p.desc)}</span>
-          <div class="aslide"><input type="range" min="0" max="${N}" step="1" value="0" data-r="${p.key}" aria-label="${esc(p.name)} 투자 금액">
+          <div class="aslide"><div class="atrack"><input type="range" min="0" max="${N}" step="1" value="0" data-r="${p.key}" aria-label="${esc(p.name)} 투자 금액">
+          <div class="ticks" aria-hidden="true"><span>0</span><span>${won(CAP / 2 / 10000)}만</span><span>${won(CAP / 10000)}만 (최대)</span></div></div>
           <button class="btn ghost sm" data-rest="${p.key}">남은 돈 넣기</button></div>
-          <div class="ticks" aria-hidden="true"><span>0</span><span>${won(CAP / 2 / 10000)}만</span><span>${won(CAP / 10000)}만 (최대)</span></div>
         </div>`).join('')}</div>
       <div class="wal"><span>남은 투자금</span><span class="bal" id="ivLeft"></span></div>
       <div id="ivErr"></div>

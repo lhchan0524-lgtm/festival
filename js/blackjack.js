@@ -87,8 +87,7 @@
     G = null; W = null;
     const act = store.get('bj_active', null);
     const lim = F.state.limits[BOOTH] || 1;
-    render(`<div class="stage"><div>
-      ${F.flow(STEPS, 0)}
+    render(`${F.flow(STEPS, 0)}<div class="stage"><div>
       <div class="kicker">게임 3 · 확률과 위험 · 한 사람당 ${lim}번</div>
       <h2 class="big">21을 넘기지 말고 딜러를 이겨라</h2>
       ${F.howto([
@@ -128,8 +127,7 @@
     const max = Math.floor(Math.min(cfg.max, W.balance) / 1000) * 1000;
     const presets = [5000, 10000, 20000, 30000, 50000, 100000].filter(v => v >= cfg.min && v <= max);
     let bet = 0;
-    render(`<div class="stage"><div>
-      ${F.flow(STEPS, 1)}
+    render(`${F.flow(STEPS, 1)}<div class="stage"><div>
       <div class="kicker">블랙잭 · 남은 기회 ${W.left}번</div>
       <div class="wal"><span><b>${esc(W.nickname)}</b> <span class="muted">${esc(W.id)}번 · 내 돈</span></span><span class="bal">${won(W.balance)}원</span></div>
       ${F.todo('칩을 눌러 <em>걸 금액</em>을 고르고 <em>베팅하고 카드 받기</em>를 누르세요.')}
