@@ -2,7 +2,7 @@
    구글 앱스 스크립트(Code.gs)와 같은 규칙으로 동작하지만, 데이터는 이 브라우저에만 저장돼요.
    연습용 PIN: 운영자 1234 · 관리자 0000 */
 window.MockServer = (() => {
-  const STAFF = '1234', ADMIN = '0000', START = 100000, BOOTHS = ['anchor', 'stock', 'blackjack', 'invest'], LIMITS = { anchor: 1, stock: 1, blackjack: 3, invest: 1 };
+  const STAFF = '1234', ADMIN = '0000', START = 100000, BOOTHS = ['anchor', 'stock', 'blackjack', 'invest'], LIMITS = { anchor: 1, stock: 3, blackjack: 3, invest: 1 };
   const K = 'mock_db';
   const blank = () => ({ wallets: [], plays: [], tx: [], invest: [], inv: { revealed: false, returns: null } });
   const load = () => { try { return Object.assign(blank(), JSON.parse(localStorage.getItem(K)) || {}) } catch (e) { return blank() } };

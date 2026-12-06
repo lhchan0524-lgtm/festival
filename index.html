@@ -14,7 +14,7 @@
 <link rel="icon" href="icons/icon-192.png">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.css" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="css/style.css?v=202612061645">
+<link rel="stylesheet" href="css/style.css?v=202612062220">
 </head>
 <body>
 <header class="top">
@@ -25,7 +25,7 @@
   <nav id="nav">
     <a href="#entry" data-v="entry">입구</a>
     <a href="#anchor" data-v="anchor">앵커 게임</a>
-    <a href="#stock" data-v="stock" class="soon">배율 주식 <span class="tag">준비 중</span></a>
+    <a href="#stock" data-v="stock">배율 주식</a>
     <a href="#blackjack" data-v="blackjack">블랙잭</a>
     <a href="#invest" data-v="invest">모의투자</a>
     <a href="#settle" data-v="settle">최종 정산</a>
@@ -67,6 +67,19 @@
         <p class="muted" style="margin:0">이 패드에서 진행한 판</p>
         <div class="sum" id="sum"></div>
         <ul class="log" id="log"></ul>
+      </aside>
+    </div>
+  </section>
+
+  <!-- 배율 주식 -->
+  <section id="v-stock" class="hide">
+    <div class="grid game">
+      <div class="card table" id="skBoard"></div>
+      <aside class="card side">
+        <h2>부스 기록</h2>
+        <p class="muted" style="margin:0">이 패드에서 진행한 판</p>
+        <div class="sum" id="skSum"></div>
+        <ul class="log" id="skLog"></ul>
       </aside>
     </div>
   </section>
@@ -232,6 +245,15 @@
       <label class="field">최대 베팅(원)<input id="sBjMax" inputmode="numeric"></label>
     </div>
   </div>
+  <div id="setStock">
+    <h2>운영자 설정 · 배율 주식</h2>
+    <p class="muted" style="margin-top:0">이 기기에만 저장돼요. 한 사람당 참여 횟수는 구글 시트 코드(Code.gs)의 PLAY_LIMITS에서 정해요.</p>
+    <div class="two">
+      <label class="field">최소 베팅(원)<input id="sSkMin" inputmode="numeric"></label>
+      <label class="field">최대 베팅(원)<input id="sSkMax" inputmode="numeric"></label>
+    </div>
+    <p class="muted" style="margin-top:-6px">배율이 최고 10배까지 오를 수 있어서, 최대 베팅을 너무 크게 잡으면 한 사람이 큰돈을 딸 수 있어요.</p>
+  </div>
   <div id="setSettle">
     <h2>운영자 설정 · 최종 정산</h2>
     <p class="muted" style="margin-top:0">입장 금액은 구글 시트 코드(Code.gs)에서 정해요. 상품 기준은 이 기기에만 저장돼요.</p>
@@ -246,19 +268,20 @@
   <p class="muted" id="setMsg" aria-live="polite"></p>
 </form></dialog>
 
-<script src="config.js?v=202612061645"></script>
-<script src="js/anchor-items.js?v=202612061645"></script>
-<script src="js/vendor/jsQR.js?v=202612061645"></script>
-<script src="js/core.js?v=202612061645"></script>
-<script src="js/mock.js?v=202612061645"></script>
-<script src="js/entry.js?v=202612061645"></script>
-<script src="js/anchor.js?v=202612061645"></script>
-<script src="js/blackjack.js?v=202612061645"></script>
-<script src="js/invest-scenario.js?v=202612061645"></script>
-<script src="js/invest.js?v=202612061645"></script>
-<script src="js/settle.js?v=202612061645"></script>
-<script src="js/admin.js?v=202612061645"></script>
-<script src="js/phone.js?v=202612061645"></script>
-<script src="js/main.js?v=202612061645"></script>
+<script src="config.js?v=202612062220"></script>
+<script src="js/anchor-items.js?v=202612062220"></script>
+<script src="js/vendor/jsQR.js?v=202612062220"></script>
+<script src="js/core.js?v=202612062220"></script>
+<script src="js/mock.js?v=202612062220"></script>
+<script src="js/entry.js?v=202612062220"></script>
+<script src="js/anchor.js?v=202612062220"></script>
+<script src="js/stock.js?v=202612062220"></script>
+<script src="js/blackjack.js?v=202612062220"></script>
+<script src="js/invest-scenario.js?v=202612062220"></script>
+<script src="js/invest.js?v=202612062220"></script>
+<script src="js/settle.js?v=202612062220"></script>
+<script src="js/admin.js?v=202612062220"></script>
+<script src="js/phone.js?v=202612062220"></script>
+<script src="js/main.js?v=202612062220"></script>
 </body>
 </html>

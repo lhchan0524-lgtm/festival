@@ -1,8 +1,8 @@
 /* 화면 전환과 설정 창 */
 (() => {
   const { $ } = F;
-  const SOON = { stock: '배율 주식' };
-  const VIEWS = ['entry', 'anchor', 'blackjack', 'invest', 'settle', 'admin', 'phone', 'hall', 'reveal'];
+  const SOON = {};
+  const VIEWS = ['entry', 'anchor', 'stock', 'blackjack', 'invest', 'settle', 'admin', 'phone', 'hall', 'reveal'];
   F.current = null;
 
   function route() {
@@ -15,7 +15,7 @@
     $('#hall').classList.toggle('hide', view !== 'hall');
     $('#reveal').classList.toggle('hide', view !== 'reveal');
     document.querySelectorAll('#nav a').forEach(a => a.toggleAttribute('aria-current', a.dataset.v === view));
-    ['entry', 'anchor', 'blackjack', 'invest', 'settle', 'admin', 'phone'].forEach(k => $('#v-' + k).classList.toggle('hide', k !== view));
+    ['entry', 'anchor', 'stock', 'blackjack', 'invest', 'settle', 'admin', 'phone'].forEach(k => $('#v-' + k).classList.toggle('hide', k !== view));
     $('#v-soon').classList.toggle('hide', !SOON[view]);
     if (SOON[view]) $('#soonT').textContent = SOON[view] + ' · 준비 중';
     $('#openSet').classList.toggle('hide', !(F.views[view] && F.views[view].settings));
@@ -33,7 +33,7 @@
   const dlg = $('#dlg');
   $('#openSet').onclick = () => {
     const v = F.views[F.current]; if (!v || !v.settings) return;
-    ['anchor', 'blackjack', 'settle'].forEach(k => $('#set' + k[0].toUpperCase() + k.slice(1)).classList.toggle('hide', F.current !== k));
+    ['anchor', 'stock', 'blackjack', 'settle'].forEach(k => $('#set' + k[0].toUpperCase() + k.slice(1)).classList.toggle('hide', F.current !== k));
     v.settings.fill(false); $('#setMsg').textContent = ''; dlg.showModal();
   };
   $('#closeSet').onclick = () => dlg.close();

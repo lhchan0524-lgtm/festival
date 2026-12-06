@@ -17,7 +17,7 @@ window.F = (() => {
     set(k, v) { try { localStorage.setItem(pre + k, JSON.stringify(v)) } catch (e) { } },
     del(k) { try { localStorage.removeItem(pre + k) } catch (e) { } }
   };
-  const state = { start: 100000, role: store.get('fest_role', null), limits: { anchor: 1, stock: 1, blackjack: 3, invest: 1 } };
+  const state = { start: 100000, role: store.get('fest_role', null), limits: { anchor: 1, stock: 3, blackjack: 3, invest: 1 } };
   /* 이 카드가 이 게임을 몇 번 더 할 수 있는지 (wallet 응답의 played 목록 기준) */
   const playsLeft = (booth, played) => (state.limits[booth] || 1) - (played || []).filter(b => b === booth).length;
 
