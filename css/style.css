@@ -336,7 +336,8 @@ svg.arc text{fill:var(--brass-text);font:600 15px var(--sans);letter-spacing:.06
 .btn.sell:disabled{font-size:var(--fs-lg);color:var(--ink-2)}
 
 /* ================= 모의투자 ================= */
-.news{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:0 28px;margin-bottom:28px}
+.news{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 32px;margin-bottom:28px} /* 1·2 한 줄, 3·4 한 줄 */
+@media(max-width:600px){.news{grid-template-columns:minmax(0,1fr)}}
 .news article{padding:14px 0;border-top:1px solid var(--line)}
 .news small{color:var(--brass-text);font-weight:600;font-size:var(--fs-sm)}
 .news h3{font-size:var(--fs-base);font-weight:700;line-height:1.4;margin:2px 0 4px;letter-spacing:-.02em}
