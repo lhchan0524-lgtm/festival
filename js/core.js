@@ -17,7 +17,7 @@ window.F = (() => {
     set(k, v) { try { localStorage.setItem(pre + k, JSON.stringify(v)) } catch (e) { } },
     del(k) { try { localStorage.removeItem(pre + k) } catch (e) { } }
   };
-  const state = { start: 100000, role: store.get('fest_role', null), limits: { anchor: 1, stock: 3, blackjack: 3, invest: 1 } };
+  const state = { start: 100000, role: store.get('fest_role', null), limits: { anchor: 1, stock: 3, blackjack: 3, roulette: 3, invest: 1 } };
   /* 이 카드가 이 게임을 몇 번 더 할 수 있는지 (wallet 응답의 played 목록 기준) */
   const playsLeft = (booth, played) => (state.limits[booth] || 1) - (played || []).filter(b => b === booth).length;
 
@@ -124,7 +124,7 @@ window.F = (() => {
   /* 스테이션 = 게임 이름 + 패드 번호. 운영자 휴대폰이 같은 스테이션으로 카드 번호를 보내면 이 패드에 자동 입력돼요. */
   const padNo = () => store.get('fest_pad', '1');
   const stationOf = key => key + '-' + padNo();
-  const STATION_NAMES = { entry: '입구', anchor: '앵커 게임', stock: '배율 주식', blackjack: '블랙잭', invest: '모의투자', settle: '최종 정산', admin: '관리' };
+  const STATION_NAMES = { entry: '입구', anchor: '앵커 게임', stock: '배율 주식', blackjack: '블랙잭', roulette: '룰렛', invest: '모의투자', settle: '최종 정산', admin: '관리' };
   const stationLabel = st => { const [k, n] = String(st).split('-'); return (STATION_NAMES[k] || k) + ' ' + (n || '1') + '번 패드'; };
   function cardInput(key, onSubmit, label = '확인') {
     const box = document.querySelector(`[data-card="${key}"]`);
@@ -238,7 +238,7 @@ window.F = (() => {
   const strip = items => `<dl class="strip">${items.map(([k, v, c]) => `<div><dt>${esc(k)}</dt><dd${c ? ` class="${c}"` : ''}>${esc(v)}</dd></div>`).join('')}</dl>`;
   const COIN = { 5000: ['c5', '5천'], 10000: ['c10', '1만'], 20000: ['c20', '2만'], 30000: ['c30', '3만'], 50000: ['c50', '5만'], 100000: ['c100', '10만'] };
   const coins = (values, allIn) => `<div class="chips coins">${values.map(v => `<button class="chip coin ${COIN[v] ? COIN[v][0] : 'c10'}" data-b="${v}" aria-pressed="false" aria-label="${won(v)}원">${COIN[v] ? COIN[v][1] : won(v)}<small>원</small></button>`).join('')}${allIn ? `<button class="chip coin call" data-b="${allIn}" aria-pressed="false" aria-label="전부 ${won(allIn)}원">전부<small>${won(allIn)}</small></button>` : ''}</div>`;
-  const BOOTH_NAMES = { anchor: '앵커 게임', stock: '배율 주식', blackjack: '블랙잭', invest: '모의투자', entry: '입구', exit: '정산', admin: '관리자' };
+  const BOOTH_NAMES = { anchor: '앵커 게임', stock: '배율 주식', blackjack: '블랙잭', roulette: '룰렛', invest: '모의투자', entry: '입구', exit: '정산', admin: '관리자' };
 
   /* 화면 고정: 탭을 숨기고 지정한 화면만 보여 줘요. 바꾸려면 PIN 필요 */
   const lockView = () => store.get('fest_lock', '');

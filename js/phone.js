@@ -1,7 +1,7 @@
 /* 운영자 휴대폰 스캐너: QR을 찍어 고른 패드로 카드 번호 보내기 */
 (() => {
   const { $, esc, store, api, msg, STATION_NAMES, stationLabel } = F;
-  const TARGETS = ['entry', 'anchor', 'stock', 'blackjack', 'invest', 'settle', 'admin'];
+  const TARGETS = ['entry', 'anchor', 'stock', 'blackjack', 'roulette', 'invest', 'settle', 'admin'];
   const station = () => $('#phBooth').value + '-' + $('#phPad').value;
 
   function paintLog() {
