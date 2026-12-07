@@ -4,22 +4,26 @@
 (() => {
   const { $, esc, won, digits, sign, store, api, msg } = F;
   const BOOTH = 'timer';
-  const DEF = { min: 5000, max: 50000, fade: 10, bands: '0.05, 5\n0.15, 3\n0.4, 2\n0.8, 1\n1.5, 0.5' };
-  let cfg = Object.assign({}, DEF, store.get('tm_cfg', {})); delete cfg.hide;
+  const DEF = { min: 5000, max: 50000, blind: 10, bands: '0.05, 5\n0.15, 3\n0.4, 2\n0.8, 1\n1.5, 0.5' };
+  let cfg = Object.assign({}, DEF, store.get('tm_cfg', {})); delete cfg.hide; delete cfg.fade;
   const STEPS = ['카드 확인', '사건 고르기', '걸 돈', '타이머', '결과'];
   const LIMIT_S = 30; // 30초가 지나도 안 멈추면 시간 초과
   const EVENTS = [
+    { y: 1347, name: '흑사병', tag: '세계', story: ['흑사병이 유럽에 퍼져 인구의 3분의 1 넘게 목숨을 잃었어요. 일할 사람이 크게 줄자 농민과 노동자의 임금이 올랐어요.', '영주들이 법으로 임금을 묶으려 하자 반란이 일어나기도 했어요. 노동 공급이 줄면 임금이 오르는 수요와 공급의 예로 자주 쓰여요.'] },
+    { y: 1545, name: '포토시 은광 발견', tag: '세계', story: ['남아메리카(지금의 볼리비아) 포토시에서 거대한 은광이 발견돼, 엄청난 양의 은이 스페인을 거쳐 유럽으로 흘러들었어요.', '돈으로 쓰이던 은이 많아지자 유럽 물가가 100여 년에 걸쳐 몇 배로 올랐어요. 이를 가격 혁명이라고 하고, 은이 늘어난 것이 큰 원인 중 하나로 꼽혀요.'] },
+    { y: 1602, name: '동인도회사 설립', tag: '세계', story: ['네덜란드에서 여러 사람이 돈을 모아 동인도회사를 세우고, 회사의 지분(주식)을 누구나 사고팔 수 있게 했어요. 최초의 주식회사로 꼽혀요.', '이 주식을 거래하려고 암스테르담에 증권거래소가 생겼어요. 오늘날 주식시장의 시작이에요.'] },
+    { y: 1637, name: '튤립 파동', tag: '세계', story: ['네덜란드에서 튤립 알뿌리 값이 치솟아, 희귀한 알뿌리 하나가 집 한 채 값에 거래됐다는 이야기가 전해져요. 1637년 2월 값이 갑자기 무너졌어요.', '첫 투기 거품으로 자주 소개되지만, 실제 피해는 알려진 것보다 작았다는 연구도 있어요.'] },
+    { y: 1694, name: '잉글랜드 은행 설립', tag: '세계', story: ['전쟁 비용이 필요한 영국 정부에 돈을 빌려주려고 잉글랜드 은행이 세워졌어요.', '나중에 지폐를 발행하고 금리를 정하는 중앙은행의 본보기가 됐어요. 한국은행도 같은 일을 해요.'] },
+    { y: 1776, name: '국부론 출간', tag: '세계', story: ['애덤 스미스가 쓴 책으로, 사람들이 각자 이익을 좇아도 시장의 보이지 않는 손이 사회 전체를 이롭게 할 수 있다고 설명했어요.', '일을 나눠 맡으면(분업) 훨씬 많이 만들 수 있다는 핀 공장 이야기로도 유명해요. 경제학의 출발점으로 꼽혀요.'] },
+    { y: 1817, name: '비교우위 이론', tag: '세계', story: ['데이비드 리카도가 나라마다 상대적으로 더 잘 만드는 물건에 집중해 서로 바꾸면 모두 이득이라는 비교우위 이론을 내놓았어요.', '영국의 옷감과 포르투갈의 포도주 예가 유명해요. 오늘날 자유무역을 설명하는 기본 생각이에요.'] },
+    { y: 1876, name: '강화도 조약', tag: '한국', story: ['조선이 일본과 맺은 조약으로, 부산을 비롯한 항구를 열고 외국과 본격적으로 무역을 하게 됐어요.', '일본에 유리한 불평등 조약이었어요. 이후 쌀이 일본으로 많이 빠져나가 쌀값이 오르기도 했어요.'] },
+    { y: 1913, name: '미국 연준 설립', tag: '세계', story: ['잦은 금융 공황을 막으려고 미국의 중앙은행인 연방준비제도(연준)가 만들어졌어요.', '지금도 연준이 금리를 올리거나 내리면 한국을 비롯한 전 세계 주가와 환율이 함께 움직여요.'] },
     { y: 1929, name: '대공황', tag: '세계', story: ['미국 주식시장이 폭락하면서 시작된 세계적인 불황이에요. 은행이 줄줄이 문을 닫고, 미국에서는 일하고 싶어도 일자리가 없는 사람이 네 명 중 한 명꼴이 됐어요.', '이때의 경험으로 나라가 경기에 적극적으로 나서야 한다는 생각(케인스 경제학)이 널리 퍼졌어요.'] },
-    { y: 1944, name: '브레턴우즈 체제', tag: '세계', story: ['제2차 세계대전이 끝나 갈 무렵, 44개 나라가 모여 미국 달러를 금에 묶고 다른 나라 돈은 달러에 고정하기로 했어요.', '이때 국제통화기금(IMF)과 세계은행이 함께 만들어졌어요.'] },
     { y: 1962, name: '경제개발 5개년 계획', tag: '한국', story: ['정부가 5년 단위로 목표를 세워 공장과 발전소, 도로를 짓고 수출을 늘리기 시작한 계획이에요. 1962년에 제1차 계획이 시작됐어요.', '이후 여러 차례 이어지면서 한국이 농업 중심 나라에서 공업 중심 나라로 바뀌는 바탕이 됐어요.'] },
-    { y: 1971, name: '닉슨 쇼크', tag: '세계', story: ['미국 닉슨 대통령이 달러를 금으로 바꿔 주는 것을 멈춘다고 발표했어요.', '달러와 금의 연결이 끊기면서 브레턴우즈 체제가 무너졌고, 몇 년 뒤부터 지금처럼 환율이 시장에서 정해지는 시대가 열렸어요.'] },
+    { y: 1971, name: '닉슨 쇼크', tag: '세계', story: ['제2차 세계대전 뒤 미국은 달러를 금으로 바꿔 주기로 약속했고, 다른 나라 돈은 달러에 묶여 있었어요(브레턴우즈 체제).', '1971년 닉슨 대통령이 이 약속을 멈추면서 체제가 무너졌고, 몇 년 뒤부터 지금처럼 환율이 시장에서 정해지는 시대가 열렸어요.'] },
     { y: 1973, name: '1차 석유 파동', tag: '세계', story: ['중동 산유국들이 석유 생산을 줄이면서 유가가 몇 달 만에 약 네 배로 뛰었어요.', '물가는 치솟는데 경기는 나빠지는 스태그플레이션이 찾아왔어요. 석유를 전부 수입하던 한국도 큰 타격을 받았어요.'] },
-    { y: 1987, name: '블랙 먼데이', tag: '세계', story: ['10월 19일 월요일, 미국 다우지수가 하루 만에 22.6% 떨어졌어요. 지금까지도 하루 하락률로는 가장 큰 기록이에요.', '이후 주가가 너무 크게 움직이면 거래를 잠시 멈추는 서킷 브레이커 제도가 생겼어요.'] },
-    { y: 1993, name: '금융실명제', tag: '한국', story: ['은행 거래를 반드시 자기 실제 이름으로만 하도록 한 제도예요. 대통령 긴급명령으로 하루아침에 시행됐어요.', '남의 이름이나 가짜 이름 뒤에 숨은 돈을 드러내서, 세금을 공정하게 걷고 검은돈을 막는 데 큰 역할을 했어요.'] },
     { y: 1997, name: 'IMF 외환위기', tag: '한국', story: ['나라에 달러가 바닥나 외국에 진 빚을 갚지 못할 위기에 처하자, 한국은 국제통화기금(IMF)에서 돈을 빌렸어요.', '기업이 연이어 무너지고 실업자가 크게 늘었어요. 국민들이 집에 있던 금을 내놓은 금 모으기 운동이 이때 일이에요.'] },
-    { y: 1999, name: '유로화 출범', tag: '세계', story: ['유럽 11개 나라가 각자의 돈을 버리고 유로라는 하나의 돈을 쓰기 시작했어요. 지폐와 동전은 2002년부터 나왔어요.', '나라끼리 거래가 쉬워졌지만, 나라마다 경제 사정이 달라도 같은 금리를 써야 하는 어려움도 생겼어요.'] },
     { y: 2008, name: '글로벌 금융위기', tag: '세계', story: ['미국에서 갚을 능력이 부족한 사람들에게 내준 주택 대출(서브프라임)이 대거 부실해지면서, 큰 투자은행 리먼 브라더스가 파산했어요.', '위기는 금융으로 얽힌 전 세계로 번졌고, 각국은 금리를 크게 내리고 돈을 풀었어요.'] },
-    { y: 2009, name: '비트코인 등장', tag: '세계', story: ['중앙은행이나 은행 없이 사람들끼리 직접 주고받는 첫 암호화폐가 나왔어요.', '금융위기로 은행에 대한 믿음이 흔들리던 때였어요. 지금은 투자 대상이 됐지만 가격이 아주 크게 오르내려요.'] },
     { y: 2020, name: '코로나19 경제 충격', tag: '세계', story: ['감염을 막으려고 가게와 공장이 문을 닫고 사람들이 이동을 멈추자 경제가 갑자기 얼어붙었어요.', '각국은 재난지원금을 주고 돈을 크게 풀었어요. 이 돈이 나중에 높은 물가로 이어지기도 했어요.'] },
   ];
   const tcs = y => y; // 1997 → 1997 (=19.97초를 0.01초 단위로)
@@ -55,8 +59,8 @@
       <p class="sub">경제사 사건이 일어난 해를 스톱워치로 맞히는 게임이에요. 1997년이면 19초&nbsp;97에 멈추면 돼요. 한 사람당 ${lim}번까지 할 수 있어요.</p>
       ${F.howto([
         '맞힐 사건을 먼저 골라요. 그 사건의 연도가 목표 시간이 돼요.',
-        cfg.fade > 0 ? `걸 돈을 정하고 시작을 누르면 스톱워치가 돌아가요. 숫자는 점점 옅어져서 ${cfg.fade}초쯤이면 사라져요.` : '걸 돈을 정하고 시작을 누르면 스톱워치가 돌아가요.',
-        `${cfg.fade > 0 ? '나머지는 머릿속으로 세어 ' : ''}목표 시간에 맞춰 멈춤을 눌러요. 차이가 작을수록 많이 돌려받아요.`])}
+        cfg.blind > 0 ? `걸 돈을 정하고 시작을 누르면 스톱워치가 돌아가요. 숫자는 점점 옅어지다가 목표 ${cfg.blind}초 전에 사라져요.` : '걸 돈을 정하고 시작을 누르면 스톱워치가 돌아가요.',
+        `${cfg.blind > 0 ? '마지막 ' + cfg.blind + '초는 머릿속으로 세어 ' : ''}목표 시간에 맞춰 멈춤을 눌러요. 차이가 작을수록 많이 돌려받아요.`])}
       ${act ? `<div class="banner" style="margin:0 0 16px"><span>끝나지 않은 게임이 있어요: ${esc(act.id)}번 ${esc(act.nickname)} · ${won(act.total)}원</span><button class="btn" id="tmFix">${act.started ? '결과대로 정산하기' : '건 돈 돌려주기'}</button></div>` : ''}
       ${F.todo('운영진이 참가 카드의 QR을 찍으면 시작해요.')}
       <div class="cardin" data-card="timer"></div>
@@ -98,13 +102,11 @@
       <p class="sub" style="margin-bottom:12px">먼저 골라야 해요. 고른 사건의 연도가 목표 시간이 되고, 멈춘 뒤에는 바꿀 수 없어요.</p>
       <div class="evs" role="group" aria-label="경제사 사건">${EVENTS.map(ev => `<button type="button" class="ev${G.y === ev.y ? ' on' : ''}" data-y="${ev.y}" aria-pressed="${G.y === ev.y}">
         <span class="evy">${ev.y}</span><b>${esc(ev.name)}</b><small>${esc(ev.tag)} · 목표 ${fmt(tcs(ev.y))}초</small></button>`).join('')}</div>
-      <p class="rpick" id="tmPick"></p>
       <div id="tmErr"></div>
       <div class="btns"><button class="btn primary" id="tmNext">다음</button><button class="btn ghost" id="tmCancel">취소</button></div>`);
     const paint = () => {
       document.querySelectorAll('#tmBoard .ev').forEach(c => { const on = +c.dataset.y === G.y; c.classList.toggle('on', on); c.setAttribute('aria-pressed', on); });
       const ev = EVENTS.find(x => x.y === G.y);
-      $('#tmPick').innerHTML = ev ? `<b>${ev.y} ${esc(ev.name)}</b> · 목표 시간 <b>${fmt(tcs(ev.y))}초</b>` : '아직 고르지 않았어요.';
       if (ev) $('#tmErr').innerHTML = '';
     };
     document.querySelectorAll('#tmBoard .ev').forEach(c => c.onclick = () => { G.y = +c.dataset.y; paint(); });
@@ -149,11 +151,11 @@
   }
 
   /* ---------- 4. 스톱워치 ----------
-     숫자 전체가 시작 직후(cfg.fade의 20% 지점)부터 고르게 옅어져 cfg.fade초에 사라져요.
-     그 뒤 목표까지는 머릿속으로 세요. 0이면 끝까지 보여 줌. */
-  const fadeOf = (t, T) => T > 0 ? 1 - Math.max(0, Math.min(1, (t - .2 * T) / (.8 * T))) : 1;
+     숫자 전체가 고르게 옅어지다가 목표 cfg.blind초 전(T초)에 사라져요. 처음 30%(최대 2초)는 또렷하게.
+     사라지는 때를 목표에 맞춰서, 어느 사건을 골라도 머릿속으로 세는 시간은 같아요. 0이면 끝까지 보여 줌. */
+  const fadeOf = (t, T) => { if (!(T > 0)) return 1; const a = Math.min(2, .3 * T); return 1 - Math.max(0, Math.min(1, (t - a) / (T - a))); };
   function timerScreen() {
-    const ev = EVENTS.find(x => x.y === G.y), target = tcs(ev.y), T = cfg.fade;
+    const ev = EVENTS.find(x => x.y === G.y), target = tcs(ev.y), T = cfg.blind > 0 ? Math.max(1, target / 100 - cfg.blind) : 0;
     render(`<div class="toprow">${F.flow(STEPS, 3)}<span class="meta">${esc(W.nickname)} · ${won(G.amount)}원 걸었어요</span></div>
       <div class="tmwrap">
         <p class="tmgoal"><span>${ev.y} ${esc(ev.name)}</span> 목표 <b>${fmt(target)}초</b></p>
@@ -162,7 +164,7 @@
           <p class="tmcue" id="tmCue">${T > 0 ? '시작하면 숫자가 점점 옅어져요' : '숫자는 끝까지 보여요'}</p>
         </div>
         <button class="btn primary tmbtn" id="tmBtn">시작</button>
-        <p class="note" id="tmNote">${T > 0 ? `숫자는 점점 옅어져서 ${T}초쯤 사라져요. 그다음은 머릿속으로 세어 멈추세요.` : '목표 시간에 맞춰 멈춤을 누르세요.'}</p>
+        <p class="note" id="tmNote">${T > 0 ? `숫자는 점점 옅어지다가 목표 ${cfg.blind}초 전(${T.toFixed(2)}초)에 사라져요. 그다음은 머릿속으로 세어 멈추세요.` : '목표 시간에 맞춰 멈춤을 누르세요.'}</p>
       </div>`);
     const btn = $('#tmBtn'), num = $('#tmNum'), cue = $('#tmCue');
     let t0 = 0, state = 'ready', phase = '';
@@ -215,8 +217,8 @@
     const log = store.get('tm_log', []); log.unshift({ id: W.id, n: W.nickname, bet: G.amount, pay, err, o: `${ev.y} ${ev.name} · ${cs == null ? '시간 초과' : `${fmt(cs)}초 (오차 ${err.toFixed(2)})`}`, t: Date.now() }); store.set('tm_log', log.slice(0, 300)); drawLog();
     const pages = [
       { h: `${ev.y} ${ev.name}`, html: ev.story.map(p => `<p>${esc(p)}</p>`).join('') },
-      cfg.fade > 0 && target / 100 > cfg.fade
-        ? { h: '머릿속 시계는 얼마나 정확할까요?', html: `<p>숫자가 사라진 ${cfg.fade}초부터 목표까지 약 ${(target / 100 - cfg.fade).toFixed(1)}초는 머릿속으로 세야 해요. 사람의 시간 감각은 세는 시간이 길수록 더 크게 흔들려서, 10초를 세면 1초 안팎으로 어긋나는 일이 흔해요.</p><p>${err == null ? '이번에는 시간이 지나도 멈추지 않았어요.' : `이번에는 ${err.toFixed(2)}초 ${errCs === 0 ? '어긋났어요. 아주 드문 결과예요.' : early ? '일찍 멈췄어요. 긴장하면 시간이 빨리 가는 것처럼 느껴 일찍 누르는 사람이 많아요.' : '늦게 멈췄어요. 숫자가 옅어지는 동안 박자를 놓치면 그만큼 늦어지기 쉬워요.'}`}</p>` }
+      cfg.blind > 0
+        ? { h: '머릿속 시계는 얼마나 정확할까요?', html: `<p>숫자가 사라진 뒤 목표까지 ${cfg.blind}초는 머릿속으로 세야 해요. 어느 사건을 골라도 이 시간은 같아요. 사람의 시간 감각은 세는 시간이 길수록 더 크게 흔들려서, 10초를 세면 1초 안팎으로 어긋나는 일이 흔해요.</p><p>${err == null ? '이번에는 시간이 지나도 멈추지 않았어요.' : `이번에는 ${err.toFixed(2)}초 ${errCs === 0 ? '어긋났어요. 아주 드문 결과예요.' : early ? '일찍 멈췄어요. 긴장하면 시간이 빨리 가는 것처럼 느껴 일찍 누르는 사람이 많아요.' : '늦게 멈췄어요. 숫자가 옅어지는 동안 박자를 놓치면 그만큼 늦어지기 쉬워요.'}`}</p>` }
         : { h: '왜 0.01초를 맞히기 어려울까요?', html: '<p>사람은 눈으로 보고 손가락을 움직이기까지 보통 0.2초쯤 걸려요(반응 시간). 그래서 숫자를 보고 누르면 늦고, 미리 예측해서 눌러야 해요.</p><p>게다가 패드 화면은 1초에 60번 바뀌어서, 0.01초 단위 숫자 중 일부는 화면에 나타나지도 않아요.</p>' },
       { h: '시장 타이밍', html: '<p>주식을 가장 쌀 때 사서 가장 비쌀 때 파는 걸 시장 타이밍이라고 해요. 정해진 목표가 있는 스톱워치도 이렇게 어려운데, 목표가 언제인지조차 모르는 시장에서는 훨씬 더 어려워요.</p><p>그래서 많은 투자자는 타이밍을 노리기보다 매달 조금씩 나눠 사는 방법(적립식 투자)을 써요.</p>' }];
     render(`<div class="toprow">${F.flow(STEPS, 4)}<span class="meta">${esc(W.nickname)} · ${esc(W.id)}번</span></div>
@@ -256,13 +258,13 @@
     init() {},
     show() { paintBanner(); drawLog(); if (!G) intro(); },
     settings: {
-      fill(def) { const a = def ? DEF : cfg; $('#sTmMin').value = won(a.min); $('#sTmMax').value = won(a.max); $('#sTmFade').value = a.fade; $('#sTmBands').value = a.bands; },
+      fill(def) { const a = def ? DEF : cfg; $('#sTmMin').value = won(a.min); $('#sTmMax').value = won(a.max); $('#sTmBlind').value = a.blind; $('#sTmBands').value = a.bands; },
       save() {
-        const mn = digits($('#sTmMin').value), mx = digits($('#sTmMax').value), fade = Math.max(0, Math.min(19, parseFloat($('#sTmFade').value) || 0));
+        const mn = digits($('#sTmMin').value), mx = digits($('#sTmMax').value), blind = Math.max(0, Math.min(12, parseFloat($('#sTmBlind').value) || 0));
         const bands = $('#sTmBands').value.trim();
         if (!mn || mx < mn) return '최대 베팅이 최소 베팅보다 커야 해요.';
         if (!parseBands(bands).length) return '배율표를 한 줄에 하나씩 "오차(초), 배율" 모양으로 적어 주세요. 예: 0.05, 2';
-        cfg = { min: mn, max: mx, fade, bands }; store.set('tm_cfg', cfg); if (!G) intro();
+        cfg = { min: mn, max: mx, blind, bands }; store.set('tm_cfg', cfg); if (!G) intro();
         return '저장했어요. 다음 참가자부터 적용돼요.';
       }
     },
