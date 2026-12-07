@@ -106,10 +106,11 @@
       <div class="money"><input id="bv" inputmode="numeric" autocomplete="off" placeholder="직접 입력" aria-label="걸 금액"><span>원</span></div>
       <p class="note" id="bmsg">${won(cfg.min)}원부터 ${won(max)}원까지 걸 수 있어요.</p>
       <div id="bErr"></div>
-      <div class="btns"><button class="btn primary" id="go" disabled>이 금액으로 시작</button><button class="btn ghost" id="cancel">취소</button></div>
+      <div class="btns"><button class="btn primary" id="go">이 금액으로 시작</button><button class="btn ghost" id="cancel">취소</button></div>
     </div>${oddsPanel()}</div>`);
     const bv = $('#bv'), go = $('#go'), chips = document.querySelectorAll('#board .chip');
-    const set = v => { bet = v; const ok = v >= cfg.min && v <= max; go.disabled = !ok;
+    const valid = () => bet >= cfg.min && bet <= max;
+    const set = v => { bet = v; const ok = valid(); if (ok) $('#bErr').innerHTML = '';
       $('#bmsg').textContent = v && !ok ? `${won(cfg.min)}원부터 ${won(max)}원 사이로 적어 주세요.` : `${won(cfg.min)}원부터 ${won(max)}원까지 걸 수 있어요.`;
       chips.forEach(c => c.setAttribute('aria-pressed', +c.dataset.b === v)) };
     chips.forEach(c => c.onclick = () => { bv.value = won(+c.dataset.b); set(+c.dataset.b); kp.classList.add('hide') });
@@ -119,6 +120,7 @@
     bv.addEventListener('click', () => kp.classList.remove('hide'));
     $('#cancel').onclick = () => intro();
     go.onclick = async () => {
+      if (!valid()) { msg($('#bErr'), 'err', bet ? `${won(cfg.min)}원부터 ${won(max)}원 사이로 적어 주세요.` : '먼저 칩을 고르거나 금액을 적어 주세요.'); return; }
       go.disabled = true; msg($('#bErr'), 'wait', '지갑에서 돈을 빼는 중…');
       const r = await api('bet', { id: W.id, booth: BOOTH, amount: bet });
       if (!r.ok) { msg($('#bErr'), 'err', r.msg); go.disabled = false; return; }
@@ -194,9 +196,9 @@
       <dl class="rows"><div><dt>건 돈</dt><dd>${won(G.bet)}원</dd></div><div><dt>손익</dt><dd class="${net >= 0 ? 'okc' : 'badc'}">${sign(net)}원</dd></div><div><dt>지갑</dt><dd id="payState"><span class="spinner"></span>넣는 중</dd></div></dl></div>
     <h3 class="sec">문제별 결과</h3>
     <div class="scroll"><table><thead><tr><th>문제</th><th>본 숫자</th><th>내 답</th><th>정답</th><th>오차</th></tr></thead><tbody>
-    ${rs.map(r => `<tr><td>${esc(qName(r))}</td><td>${r.anchor.high ? '▲' : '▼'} ${won(r.anchor.v)}</td><td class="${r.pulled ? 'badc' : ''}">${won(r.guess)}</td><td>${won(r.price)}</td><td>${(r.err * 100).toFixed(1)}%</td></tr>`).join('')}
+    ${rs.map(r => `<tr><td>${esc(qName(r))}</td><td>${r.anchor.high ? '▲' : '▼'} ${won(r.anchor.v)}</td><td class="${r.pulled ? 'badc' : ''}">${won(r.guess)}${r.pulled ? '<span class="pull">끌림</span>' : ''}</td><td>${won(r.price)}</td><td>${(r.err * 100).toFixed(1)}%</td></tr>`).join('')}
     </tbody></table></div>
-    <p class="note">▲는 정답보다 높은 숫자, ▼는 낮은 숫자를 봤다는 뜻이에요. 빨간 답은 그 숫자 쪽으로 끌려간 답이에요.</p>
+    <p class="note">▲는 정답보다 높은 숫자, ▼는 낮은 숫자를 봤다는 뜻이에요. '끌림' 표시는 그 숫자 쪽으로 끌려간 답이에요.</p>
     <div class="explain"><h3>숫자 쪽으로 끌려간 답: ${n}개 중 ${pulled}개</h3>
     <p>처음 본 숫자가 기준점(닻, 앵커)이 되어 판단이 그쪽으로 끌려가는 현상을 <b>앵커링 효과</b>라고 해요. 1974년 트버스키와 카너먼의 실험에서는 돌림판에서 나온 숫자가 클수록 사람들이 'UN 회원국 중 아프리카 나라의 비율'을 더 높게 짐작했어요.</p>
     <p>생활 속에서는 줄을 그은 원래 가격 옆의 할인 가격, 협상에서 먼저 부르는 금액, 메뉴판 맨 위의 비싼 메뉴가 앵커 역할을 해요.</p></div>

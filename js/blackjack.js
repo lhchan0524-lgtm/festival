@@ -139,10 +139,11 @@
       <p class="note" id="bjBmsg">${won(cfg.min)}원부터 ${won(max)}원까지, 1,000원 단위로 걸 수 있어요.</p>
       <p class="note">게임 중에 추가 투자나 보험 가입을 하려면 지갑에 돈이 남아 있어야 해요.</p>
       <div id="bjErr"></div>
-      <div class="btns"><button class="btn primary" id="bjGo" disabled>이 금액으로 카드 받기</button><button class="btn ghost" id="bjCancel">취소</button></div>
+      <div class="btns"><button class="btn primary" id="bjGo">이 금액으로 카드 받기</button><button class="btn ghost" id="bjCancel">취소</button></div>
     </div>${payPanel}</div>`);
     const bv = $('#bjBv'), go = $('#bjGo'), chips = document.querySelectorAll('#bjBoard .chip');
-    const set = v => { bet = v; const ok = v >= cfg.min && v <= max && v % 1000 === 0; go.disabled = !ok;
+    const valid = () => bet >= cfg.min && bet <= max && bet % 1000 === 0;
+    const set = v => { bet = v; const ok = valid(); if (ok) $('#bjErr').innerHTML = '';
       $('#bjBmsg').textContent = v && !ok ? `${won(cfg.min)}원부터 ${won(max)}원 사이로, 1,000원 단위로 적어 주세요.` : `${won(cfg.min)}원부터 ${won(max)}원까지, 1,000원 단위로 걸 수 있어요.`;
       chips.forEach(c => c.setAttribute('aria-pressed', +c.dataset.b === v)) };
     chips.forEach(c => c.onclick = () => { bv.value = won(+c.dataset.b); set(+c.dataset.b); kp.classList.add('hide') });
@@ -152,6 +153,7 @@
     bv.addEventListener('click', () => kp.classList.remove('hide'));
     $('#bjCancel').onclick = () => intro();
     go.onclick = async () => {
+      if (!valid()) { msg($('#bjErr'), 'err', bet ? `${won(cfg.min)}원부터 ${won(max)}원 사이로, 1,000원 단위로 적어 주세요.` : '먼저 칩을 고르거나 금액을 적어 주세요.'); return; }
       go.disabled = true; msg($('#bjErr'), 'wait', '지갑에서 돈을 빼는 중…');
       const r = await api('bet', { id: W.id, booth: BOOTH, amount: bet });
       if (!r.ok) { msg($('#bjErr'), 'err', r.msg); go.disabled = false; return; }

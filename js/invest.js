@@ -53,7 +53,7 @@
         </div>`).join('')}</div>
       <div class="leftrow"><span>남은 투자금</span><b id="ivLeft"></b><button class="btn ghost sm" data-clear>모두 비우기</button></div>
       <div id="ivErr"></div>
-      <div class="btns"><button class="btn primary" id="ivGo" disabled>다음</button><button class="btn ghost" id="ivCancel">취소</button></div>`;
+      <div class="btns"><button class="btn primary" id="ivGo">다음</button><button class="btn ghost" id="ivCancel">취소</button></div>`;
     const sync = () => {
       const left = S.budget - used();
       PK.forEach(k => {
@@ -65,7 +65,7 @@
         document.querySelector(`[data-row="${k}"]`).classList.toggle('on', alloc[k] > 0);
       });
       const el = $('#ivLeft'); el.textContent = won(left) + '원'; el.classList.toggle('okc', left === 0);
-      $('#ivGo').disabled = left !== 0;
+      if (left === 0) $('#ivErr').innerHTML = '';
     };
     document.querySelectorAll('[data-r]').forEach(r => r.addEventListener('input', () => {
       const k = r.dataset.r, others = used() - alloc[k];
@@ -75,7 +75,7 @@
     document.querySelectorAll('[data-rest]').forEach(b => b.onclick = () => { const k = b.dataset.rest; alloc[k] = Math.min(CAP, alloc[k] + S.budget - used()); sync(); });
     document.querySelector('[data-clear]').onclick = () => { PK.forEach(k => alloc[k] = 0); sync(); };
     $('#ivCancel').onclick = () => intro();
-    $('#ivGo').onclick = predictScreen;
+    $('#ivGo').onclick = () => { const left = S.budget - used(); if (left !== 0) { msg($('#ivErr'), 'err', `남은 투자금 ${won(left)}원을 마저 담아 주세요.`); return; } predictScreen(); };
     sync();
   }
 

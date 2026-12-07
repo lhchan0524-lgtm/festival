@@ -15,9 +15,11 @@
     $('#enStats').innerHTML = `<div><small>만든 지갑</small><b>${r.issued}장</b></div><div><small>정산 완료</small><b>${r.settled}명</b></div>
       <div style="grid-column:1/-1"><small>아직 게임 중인 사람들의 돈 합계</small><b>${won(r.circulating)}원</b></div>`;
   }
-  function ready() { $('#enGo').disabled = !(curId() && $('#enNick').value.trim()); }
+  function ready() { $('#enGo').disabled = false; }
   async function issue() {
-    const nick = $('#enNick').value.trim(), cardId = curId(); if (!cardId || !nick) return;
+    const nick = $('#enNick').value.trim(), cardId = curId();
+    if (!cardId) { msg($('#enMsg'), 'err', '먼저 카드 QR을 찍거나 카드 번호를 넣어 주세요.'); card.focus(); return; }
+    if (!nick) { msg($('#enMsg'), 'err', '닉네임을 적어 주세요.'); $('#enNick').focus(); return; }
     $('#enGo').disabled = true; msg($('#enMsg'), 'wait', '지갑을 만드는 중…');
     const r = await api('issue', { id: cardId, nickname: nick });
     if (!r.ok) { msg($('#enMsg'), 'err', r.msg); ready(); return; }
@@ -31,7 +33,7 @@
       card = F.cardInput('entry', id => { card.set(id); msg($('#enMsg'), '', `${id}번 카드예요. 닉네임을 적고 지갑 만들기를 누르세요.`); ready(); $('#enNick').focus(); }, '선택');
       card.input.addEventListener('input', ready);
       $('#enNick').addEventListener('input', ready);
-      $('#enNick').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); if (!$('#enGo').disabled) issue(); } });
+      $('#enNick').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); issue(); } });
       $('#enGo').onclick = issue;
       $('#enRefresh').onclick = stats;
     },

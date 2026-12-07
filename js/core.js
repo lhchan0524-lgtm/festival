@@ -93,12 +93,14 @@ window.F = (() => {
     input.setAttribute('autocomplete', 'off');
     const pad = document.createElement('div');
     pad.className = 'numpad' + (opts.compact ? ' compact' : '');
+    /* 지우기 아이콘(SVG): 글꼴마다 모양이 다른 ⌫ 기호 대신 */
+    const BKSP = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 5H9l-6 7 6 7h12a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1z"/><path d="M17 9l-6 6M11 9l6 6"/></svg>';
     /* 4열 배치: 1 2 3 ⌫ / 4 5 6 전체지움 / 7 8 9 (000 또는 0) / 마지막 줄 0·확인 */
     const keys = opts.money ? ['1', '2', '3', '⌫', '4', '5', '6', 'C', '7', '8', '9', '000'] : ['1', '2', '3', '⌫', '4', '5', '6', 'C', '7', '8', '9', '0'];
     const label = k => k === '⌫' ? '지우기' : k === 'C' ? '모두 지우기' : k;
     const last = (opts.money ? `<button type="button" data-k="0" class="${opts.onEnter ? 'w2' : 'w4'}">0</button>` : '')
       + (opts.onEnter ? `<button type="button" data-k="OK" class="ok ${opts.money ? 'w2' : 'w4'}">${esc(opts.enterLabel || '확인')}</button>` : '');
-    pad.innerHTML = keys.map(k => `<button type="button" data-k="${k}" class="${k === '⌫' || k === 'C' ? 'fn' : ''}" aria-label="${label(k)}">${k === 'C' ? '전체 지움' : k}</button>`).join('') + last;
+    pad.innerHTML = keys.map(k => `<button type="button" data-k="${k}" class="${k === '⌫' || k === 'C' ? 'fn' : ''}" aria-label="${label(k)}">${k === 'C' ? '전체 지움' : k === '⌫' ? BKSP : k}</button>`).join('') + last;
     const max = opts.maxLen || 12;
     pad.addEventListener('pointerdown', e => e.preventDefault()); // 입력칸 포커스를 뺏지 않게
     pad.addEventListener('click', e => {
@@ -206,7 +208,7 @@ window.F = (() => {
   function closeScan() { stopCam(); const d = $('#scanDlg'); if (d.open) d.close(); }
 
   /* ---------- 화면 안내 ---------- */
-  function msg(el, kind, text) { el.innerHTML = text ? `<p class="${kind === 'ok' ? 'okbox' : kind === 'err' ? 'err' : 'muted'}">${kind === 'wait' ? '<span class="spinner"></span>' : ''}${esc(text)}</p>` : ''; }
+  function msg(el, kind, text) { if (!el.hasAttribute('aria-live')) el.setAttribute('aria-live', 'polite'); el.innerHTML = text ? `<p class="${kind === 'ok' ? 'okbox' : kind === 'err' ? 'err' : 'muted'}">${kind === 'wait' ? '<span class="spinner"></span>' : ''}${esc(text)}</p>` : ''; }
   const fmtTime = t => t ? new Date(t).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' }) : '';
   /* ---------- 이해를 돕는 안내 조각 ----------
      flow: 진행 막대 (cur = 지금 단계, 0부터 / label 을 주면 단계 이름 대신 표시)
@@ -214,7 +216,7 @@ window.F = (() => {
      howto: 시작 화면의 게임 방법 ['한 줄 설명', …]
      coins: 카지노 칩 모양 베팅 버튼 */
   const flow = (steps, cur, label) => `<div class="flow"><ol aria-hidden="true">${steps.map((t, i) => `<li class="${i <= cur ? 'on' : ''}"></li>`).join('')}</ol><span><span class="sr">${steps.length}단계 중 ${cur + 1}단계: </span>${esc(label || steps[cur])}</span></div>`;
-  const todo = html => `<p class="todo" role="status">${html}</p>`;
+  const todo = html => `<p class="todo">${html}</p>`;
   const howto = items => `<ol class="howto">${items.map(t => `<li>${esc(t)}</li>`).join('')}</ol>`;
   const COIN = { 5000: ['c5', '5천'], 10000: ['c10', '1만'], 20000: ['c20', '2만'], 30000: ['c30', '3만'], 50000: ['c50', '5만'], 100000: ['c100', '10만'] };
   const coins = (values, allIn) => `<div class="chips coins">${values.map(v => `<button class="chip coin ${COIN[v] ? COIN[v][0] : 'c10'}" data-b="${v}" aria-pressed="false" aria-label="${won(v)}원">${COIN[v] ? COIN[v][1] : won(v)}<small>원</small></button>`).join('')}${allIn ? `<button class="chip coin call" data-b="${allIn}" aria-pressed="false" aria-label="전부 ${won(allIn)}원">전부<small>${won(allIn)}</small></button>` : ''}</div>`;

@@ -43,35 +43,42 @@
   const render = h => { cancelAnimationFrame(raf); $('#skBoard').innerHTML = h };
 
   /* ---------- 차트 (SVG) ---------- */
-  const PAD = 14;
+  const PAD = 14, PADB = 30; // 아래쪽은 시간 눈금 자리
   function chart(path, upto, opt = {}) {
     const CW = opt.w || 600, CH = opt.h || 270; // 결과 화면은 넓게 그려서 글자가 커지지 않게
     const seen = path.slice(0, upto + 1);
     const top = Math.max(2, Math.ceil(Math.max(...seen) * 1.15 * 2) / 2);
-    const X = i => (i / TICKS) * CW, Y = m => CH - PAD - (m / top) * (CH - PAD * 2);
+    const X = i => (i / TICKS) * CW, Y = m => CH - PADB - (m / top) * (CH - PADB - PAD);
     const pts = seen.map((m, i) => `${X(i).toFixed(1)},${Y(m).toFixed(1)}`).join(' ');
     const last = seen[seen.length - 1], li = seen.length - 1;
     const dead = last === 0;
     let marks = '';
     if (opt.sold != null) {
       const sx = X(opt.sold), sy = Y(path[opt.sold]);
-      marks += `<line class="cs" x1="${sx}" y1="${PAD}" x2="${sx}" y2="${CH - PAD}"/><circle class="cso" cx="${sx}" cy="${sy}" r="7"/>
+      marks += `<line class="cs" x1="${sx}" y1="${PAD}" x2="${sx}" y2="${CH - PADB}"/><circle class="cso" cx="${sx}" cy="${sy}" r="7"/>
       <text class="ct" x="${Math.min(sx + 10, CW - 120)}" y="${Math.max(sy - 12, 26)}">판 시점 ${mx(path[opt.sold])}</text>`;
     }
     if (opt.peak) {
       const pi = seen.indexOf(Math.max(...seen)), px = X(pi), py = Y(seen[pi]);
       if (pi !== opt.sold) marks += `<circle class="cpk" cx="${px}" cy="${py}" r="5"/><text class="ct dim" x="${Math.min(px + 8, CW - 110)}" y="${Math.max(py - 10, 26)}">최고 ${mx(seen[pi])}</text>`;
     }
-    if (dead) marks += `<text class="ct bad" x="${Math.min(X(li) + 8, CW - 80)}" y="${CH - PAD - 10}">상장폐지</text>`;
+    if (dead) marks += `<text class="ct bad" x="${Math.min(X(li) + 8, CW - 80)}" y="${CH - PADB - 10}">상장폐지</text>`;
     return `<svg class="chart" viewBox="0 0 ${CW} ${CH}" role="img" aria-label="배율 그래프, 지금 ${mx(last)}">
+      ${grid(top, Y, CW)}${[0, 5, 10, 15].map(t => `<text class="cx" x="${X(t * 10)}" y="${CH - 8}" text-anchor="${t === 0 ? 'start' : t === 15 ? 'end' : 'middle'}">${t}초</text>`).join('')}
       <line class="cb" x1="0" y1="${Y(1)}" x2="${CW}" y2="${Y(1)}"/><text class="cl" x="${CW - 4}" y="${Y(1) - 6}" text-anchor="end">시작 1.00배</text>
       <text class="cl" x="4" y="${PAD + 12}">${top}배</text>
-      ${seen.length > 1 ? `<polygon class="ca" points="0,${CH - PAD} ${pts} ${X(li)},${CH - PAD}"/><polyline class="cp" points="${pts}"/>` : ''}
+      ${seen.length > 1 ? `<polygon class="ca" points="0,${CH - PADB} ${pts} ${X(li)},${CH - PADB}"/><polyline class="cp" points="${pts}"/>` : ''}
       ${marks}
       ${opt.dot !== false ? `<circle class="cd ${last >= 1 ? 'up' : 'down'}" cx="${X(li)}" cy="${Y(last)}" r="6"/>` : ''}
     </svg>`;
   }
 
+  /* 배율 눈금선: 1배마다(크게 오르면 2배마다) 아주 옅게 */
+  function grid(top, Y, CW) {
+    const step = top > 6 ? 2 : 1; let h = '';
+    for (let k = step; k < top; k += step) if (k !== 1) h += `<line class="cg" x1="0" y1="${Y(k)}" x2="${CW}" y2="${Y(k)}"/>`;
+    return h + `<line class="cg" x1="0" y1="${Y(0)}" x2="${CW}" y2="${Y(0)}"/>`;
+  }
   /* 거래 규칙 (펠트에 인쇄된 표) */
   const rulePanel = () => `<aside class="panel"><h3>거래 규칙</h3><p>건 돈 × 판 순간의 배율에서 수수료를 빼고 돌려받아요.</p>
 <ul class="odds"><li><span>처음 배율</span><b>1.00배</b></li><li><span>거래 시간</span><b>15초</b></li><li><span>15초까지 안 팔면</span><b>15초째 배율로 판매</b></li><li><span>상장폐지되면</span><b>0배</b></li><li><span>상한가</span><b>${CAP}배</b></li><li><span>팔 때 수수료</span><b>${FEE * 100}%</b></li></ul></aside>`;
@@ -148,10 +155,11 @@
       <div class="money"><input id="skBv" inputmode="numeric" autocomplete="off" placeholder="직접 입력" aria-label="걸 금액"><span>원</span></div>
       <p class="note" id="skBmsg">${won(cfg.min)}원부터 ${won(max)}원까지, 1,000원 단위로 걸 수 있어요.</p>
       <div id="skErr"></div>
-      <div class="btns"><button class="btn primary" id="skGo" disabled>이 금액으로 주식 사기</button><button class="btn ghost" id="skCancel">취소</button></div>
+      <div class="btns"><button class="btn primary" id="skGo">이 금액으로 주식 사기</button><button class="btn ghost" id="skCancel">취소</button></div>
     </div>${rulePanel()}</div>`);
     const bv = $('#skBv'), go = $('#skGo'), chips = document.querySelectorAll('#skBoard .chip');
-    const set = v => { bet = v; const ok = v >= cfg.min && v <= max && v % 1000 === 0; go.disabled = !ok;
+    const valid = () => bet >= cfg.min && bet <= max && bet % 1000 === 0;
+    const set = v => { bet = v; const ok = valid(); if (ok) $('#skErr').innerHTML = '';
       $('#skBmsg').textContent = v && !ok ? `${won(cfg.min)}원부터 ${won(max)}원 사이로, 1,000원 단위로 적어 주세요.` : `${won(cfg.min)}원부터 ${won(max)}원까지, 1,000원 단위로 걸 수 있어요.`;
       chips.forEach(c => c.setAttribute('aria-pressed', +c.dataset.b === v)) };
     chips.forEach(c => c.onclick = () => { bv.value = won(+c.dataset.b); set(+c.dataset.b); kp.classList.add('hide') });
@@ -161,6 +169,7 @@
     bv.addEventListener('click', () => kp.classList.remove('hide'));
     $('#skCancel').onclick = () => intro();
     go.onclick = async () => {
+      if (!valid()) { msg($('#skErr'), 'err', bet ? `${won(cfg.min)}원부터 ${won(max)}원 사이로, 1,000원 단위로 적어 주세요.` : '먼저 칩을 고르거나 금액을 적어 주세요.'); return; }
       go.disabled = true; msg($('#skErr'), 'wait', '지갑에서 돈을 빼는 중…');
       const r = await api('bet', { id: W.id, booth: BOOTH, amount: bet });
       if (!r.ok) { msg($('#skErr'), 'err', r.msg); go.disabled = false; return; }
