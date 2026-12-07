@@ -218,6 +218,24 @@ window.F = (() => {
   const flow = (steps, cur, label) => `<div class="flow"><ol aria-hidden="true">${steps.map((t, i) => `<li class="${i <= cur ? 'on' : ''}"></li>`).join('')}</ol><span><span class="sr">${steps.length}단계 중 ${cur + 1}단계: </span>${esc(label || steps[cur])}</span></div>`;
   const todo = html => `<p class="todo">${html}</p>`;
   const howto = items => `<ol class="howto">${items.map(t => `<li>${esc(t)}</li>`).join('')}</ol>`;
+  /* 결과 화면의 설명 카드: 한 장에 개념 하나, 이전·다음으로 넘김 (스크롤 없이 진행자가 설명)
+     pages: [{ h: '제목', html: '<p>…</p>' }] (html은 미리 정해 둔 글만) */
+  const explainer = (pages, label = '왜 그럴까요?') => `<section class="xpl" data-i="0" aria-label="${esc(label)}">
+    <header><span class="xk">${esc(label)}</span><span class="xc" aria-live="polite">1 / ${pages.length}</span></header>
+    <div class="xpages">${pages.map((p, i) => `<article class="xp${i ? '' : ' on'}"${i ? ' aria-hidden="true"' : ''}><h3>${esc(p.h)}</h3>${p.html}</article>`).join('')}</div>
+    ${pages.length > 1 ? `<footer><button type="button" class="btn ghost sm" data-xp="-1" disabled>이전</button><ol class="xdots" aria-hidden="true">${pages.map((p, i) => `<li${i ? '' : ' class="on"'}></li>`).join('')}</ol><button type="button" class="btn sm" data-xp="1">다음</button></footer>` : ''}
+  </section>`;
+  function stepExplainer(x, d) {
+    const pages = x.querySelectorAll('.xp'), n = pages.length;
+    const i = (+x.dataset.i + d + n) % n; x.dataset.i = i;
+    pages.forEach((p, k) => { p.classList.toggle('on', k === i); p.toggleAttribute('aria-hidden', k !== i); });
+    x.querySelectorAll('.xdots li').forEach((li, k) => li.classList.toggle('on', k === i));
+    x.querySelector('.xc').textContent = `${i + 1} / ${n}`;
+    x.querySelector('[data-xp="-1"]').disabled = i === 0;
+    x.querySelector('[data-xp="1"]').textContent = i === n - 1 ? '처음으로' : '다음';
+  }
+  /* 결과 요약 한 줄: [['건 돈','30,000원'], ['손익','+5,000원','okc']] */
+  const strip = items => `<dl class="strip">${items.map(([k, v, c]) => `<div><dt>${esc(k)}</dt><dd${c ? ` class="${c}"` : ''}>${esc(v)}</dd></div>`).join('')}</dl>`;
   const COIN = { 5000: ['c5', '5천'], 10000: ['c10', '1만'], 20000: ['c20', '2만'], 30000: ['c30', '3만'], 50000: ['c50', '5만'], 100000: ['c100', '10만'] };
   const coins = (values, allIn) => `<div class="chips coins">${values.map(v => `<button class="chip coin ${COIN[v] ? COIN[v][0] : 'c10'}" data-b="${v}" aria-pressed="false" aria-label="${won(v)}원">${COIN[v] ? COIN[v][1] : won(v)}<small>원</small></button>`).join('')}${allIn ? `<button class="chip coin call" data-b="${allIn}" aria-pressed="false" aria-label="전부 ${won(allIn)}원">전부<small>${won(allIn)}</small></button>` : ''}</div>`;
   const BOOTH_NAMES = { anchor: '앵커 게임', stock: '배율 주식', blackjack: '블랙잭', invest: '모의투자', entry: '입구', exit: '정산', admin: '관리자' };
@@ -232,18 +250,19 @@ window.F = (() => {
     $('#openSet') && $('#openSet').classList.toggle('lockhide', !!v);
   }
   /* 패드 크기에 맞춰 화면 전체 크기 조정
-     11인치 아이패드(가로 1180×820, 세로 820×1180)에서 1배, 13인치(1366×1024)에서는 약 1.24배.
+     11인치 아이패드(가로 1180×820, 세로 820×1180)에서 1배, 13인치는 가로 약 1.24배·세로 약 1.16배.
      레이아웃은 그대로 두고 글자·버튼·칩을 같은 비율로 키워요. 더 작은 화면은 줄이지 않아요.
      명예의 전당·결과 발표 화면은 원래 화면 크기에 맞춰 그려지므로 제외해요. */
   function fit() {
     const w = innerWidth, h = innerHeight;
-    let s = w >= h ? Math.min(w / 1100, h / 820) : Math.min(w / 820, h / 1100);
+    let s = w >= h ? Math.min(w / 1100, h / 820) : Math.min(w / 820, h / 1180);
     s = Math.max(1, Math.min(1.5, s));
     if (document.body.classList.contains('hallmode')) s = 1;
     document.documentElement.style.zoom = s > 1.01 ? s.toFixed(3) : '';
   }
   function init() {
     fit();
+    document.addEventListener('click', e => { const b = e.target.closest('[data-xp]'); if (b) stepExplainer(b.closest('.xpl'), +b.dataset.xp); });
     addEventListener('resize', fit);
     $('#pinBtn').onclick = () => askPin();
     $('#pinOk').onclick = submitPin;
@@ -263,5 +282,5 @@ window.F = (() => {
     paintPin();
   }
 
-  return { fit, $, esc, won, digits, sign, store, api, rawApi, ping, askPin, getPin, state, isMock, cardInput, scan, msg, fmtTime, BOOTH_NAMES, STATION_NAMES, stationLabel, padNo, playsLeft, numpad, lockView, applyLock, mockParam, cleanId, flow, todo, howto, coins, init, views: {} };
+  return { fit, explainer, strip, $, esc, won, digits, sign, store, api, rawApi, ping, askPin, getPin, state, isMock, cardInput, scan, msg, fmtTime, BOOTH_NAMES, STATION_NAMES, stationLabel, padNo, playsLeft, numpad, lockView, applyLock, mockParam, cleanId, flow, todo, howto, coins, init, views: {} };
 })();

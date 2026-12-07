@@ -191,22 +191,27 @@
     const log = store.get('anc_log_w', []); log.unshift({ id: W.id, n: W.nickname, bet: G.bet, x: mult, pay, err: +avg.toFixed(1), t: Date.now() }); store.set('anc_log_w', log.slice(0, 500));
     drawLog();
     render(`${F.flow(STEPS, 3)}
-    <div class="result"><p class="lab">${esc(W.nickname)} 님이 돌려받는 돈</p><div class="amt">${won(pay)}원</div>
-      <p class="sub">평균 오차가 ${avg.toFixed(1)}%라서 건 돈의 ${mult}배를 돌려받아요.</p>
-      <dl class="rows"><div><dt>건 돈</dt><dd>${won(G.bet)}원</dd></div><div><dt>손익</dt><dd class="${net >= 0 ? 'okc' : 'badc'}">${sign(net)}원</dd></div><div><dt>지갑</dt><dd id="payState"><span class="spinner"></span>넣는 중</dd></div></dl></div>
-    <h3 class="sec">문제별 결과</h3>
-    <div class="scroll"><table><thead><tr><th>문제</th><th>본 숫자</th><th>내 답</th><th>정답</th><th>오차</th></tr></thead><tbody>
-    ${rs.map(r => `<tr><td>${esc(qName(r))}</td><td>${r.anchor.high ? '▲' : '▼'} ${won(r.anchor.v)}</td><td class="${r.pulled ? 'badc' : ''}">${won(r.guess)}${r.pulled ? '<span class="pull">끌림</span>' : ''}</td><td>${won(r.price)}</td><td>${(r.err * 100).toFixed(1)}%</td></tr>`).join('')}
-    </tbody></table></div>
-    <p class="note">▲는 정답보다 높은 숫자, ▼는 낮은 숫자를 봤다는 뜻이에요. '끌림' 표시는 그 숫자 쪽으로 끌려간 답이에요.</p>
-    <div class="explain"><h3>숫자 쪽으로 끌려간 답: ${n}개 중 ${pulled}개</h3>
-    <p>처음 본 숫자가 기준점(닻, 앵커)이 되어 판단이 그쪽으로 끌려가는 현상을 <b>앵커링 효과</b>라고 해요. 1974년 트버스키와 카너먼의 실험에서는 돌림판에서 나온 숫자가 클수록 사람들이 'UN 회원국 중 아프리카 나라의 비율'을 더 높게 짐작했어요.</p>
-    <p>생활 속에서는 줄을 그은 원래 가격 옆의 할인 가격, 협상에서 먼저 부르는 금액, 메뉴판 맨 위의 비싼 메뉴가 앵커 역할을 해요.</p></div>
+    <div class="rgrid">
+      <div class="rmain">
+        <div class="result"><p class="lab">${esc(W.nickname)} 님이 돌려받는 돈</p><div class="amt">${won(pay)}원</div></div>
+        ${F.strip([['건 돈', won(G.bet) + '원'], ['평균 오차', avg.toFixed(1) + '%'], ['배율', mult + '배'], ['손익', sign(net) + '원', net >= 0 ? 'okc' : 'badc']])}
+        <p class="paystate" id="payState"><span class="spinner"></span>지갑에 넣는 중</p>
+        <div class="scroll"><table class="compact"><thead><tr><th>문제</th><th>본 숫자</th><th>내 답</th><th>정답</th><th>오차</th></tr></thead><tbody>
+        ${rs.map(r => `<tr><td>${esc(qName(r))}</td><td>${r.anchor.high ? '▲' : '▼'} ${won(r.anchor.v)}</td><td class="${r.pulled ? 'badc' : ''}">${won(r.guess)}${r.pulled ? '<span class="pull">끌림</span>' : ''}</td><td>${won(r.price)}</td><td>${(r.err * 100).toFixed(1)}%</td></tr>`).join('')}
+        </tbody></table></div>
+        <p class="note">▲▼ 정답보다 높은·낮은 숫자를 봤어요 · 끌림: 그 숫자 쪽으로 끌려간 답</p>
+      </div>
+      ${F.explainer([
+        { h: `숫자 쪽으로 끌려간 답: ${n}개 중 ${pulled}개`, html: `<p>정답보다 높은 숫자(▲)를 본 문제에서 정답보다 높게, 낮은 숫자(▼)를 본 문제에서 정답보다 낮게 답했다면 그 숫자에 끌려간 거예요.</p><p>${pulled ? "표에서 '끌림' 표시가 붙은 답이에요." : '이번에는 숫자에 끌려가지 않았어요. 쉽지 않은 일이에요.'}</p>` },
+        { h: '앵커링 효과', html: "<p>처음 본 숫자가 기준점(닻, 앵커)이 되어 판단이 그쪽으로 끌려가는 현상이에요.</p><p>1974년 트버스키와 카너먼의 실험에서는 돌림판에서 나온 숫자가 클수록 사람들이 'UN 회원국 중 아프리카 나라의 비율'을 더 높게 짐작했어요. 정답과 상관없는 숫자였는데도요.</p>" },
+        { h: '생활 속의 앵커', html: '<p>줄을 그은 원래 가격 옆의 할인 가격, 협상에서 먼저 부르는 금액, 메뉴판 맨 위의 비싼 메뉴가 앵커 역할을 해요.</p><p>먼저 본 비싼 가격 때문에 그다음 가격이 싸게 느껴지는 거예요.</p>' },
+        { h: '앵커에 덜 흔들리려면', html: '<p>숫자를 보기 전에 내 기준을 먼저 정해 두고, 여러 곳의 가격을 비교해 보세요.</p><p>처음 들은 숫자가 정답과 상관없을 수 있다는 걸 떠올리는 것만으로도 도움이 돼요.</p>' }])}
+    </div>
     <div class="btns end"><button class="btn primary" id="again" disabled>다음 참가자</button></div>`);
     const req = { id: W.id, playId: G.playId, amount: pay, memo };
     const r = await api('payout', req);
     store.del('anc_active');
-    if (r.ok) { $('#payState').textContent = `넣었어요 · 잔액 ${won(r.balance)}원`; }
+    if (r.ok) { $('#payState').textContent = `지갑에 넣었어요 · 잔액 ${won(r.balance)}원`; }
     else {
       const un = store.get('anc_unsent', []); un.push(req); store.set('anc_unsent', un);
       $('#payState').textContent = `아직 못 넣었어요 (${r.msg}). 위쪽 안내에서 다시 보낼 수 있어요.`;

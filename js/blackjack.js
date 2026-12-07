@@ -61,13 +61,15 @@
 
   /* 실제 테이블처럼 펠트 위에 인쇄된 규칙 문구 */
   const ARC = `<svg class="arc" viewBox="0 0 640 60" role="img" aria-label="블랙잭은 2.5배, 딜러는 16 이하면 받고 17 이상이면 멈춥니다"><path id="bjArc" d="M30 10 Q320 74 610 10" fill="none"/><text><textPath href="#bjArc" startOffset="50%" text-anchor="middle">블랙잭은 2.5배 · 딜러는 16 이하면 받고 17 이상이면 멈춥니다</textPath></text></svg>`;
-  function table(note, step = 2) {
+  const hands = (hide, mid) => `<div class="hand"><div class="who">딜러 <b>${handTotal(G.dealer, hide)}</b></div><div class="cards">${G.dealer.map((c, i) => cardHtml(c, hide && i === 1, i)).join('')}</div></div>
+      ${mid}
+      <div class="hand"><div class="who">나 <b>${handTotal(G.player)}</b></div><div class="cards">${G.player.map((c, i) => cardHtml(c, false, i)).join('')}</div></div>`;
+  function table(note, step = 2, mini = false) {
     const hide = !G.reveal;
+    if (mini) return `<div class="felt mini">${hands(hide, '')}<p class="fmsg">${note || ''}</p></div>`;
     return `<div class="toprow">${F.flow(STEPS, step)}<span class="meta">${esc(W.nickname)} · ${esc(W.id)}번 · ${won(G.bet)}원 걸었어요${G.ins ? ` · 보험료 ${won(G.ins)}원` : ''}</span></div>
     <div class="felt">
-      <div class="hand"><div class="who">딜러 <b>${handTotal(G.dealer, hide)}</b></div><div class="cards">${G.dealer.map((c, i) => cardHtml(c, hide && i === 1, i)).join('')}</div></div>
-      ${ARC}
-      <div class="hand"><div class="who">나 <b>${handTotal(G.player)}</b></div><div class="cards">${G.player.map((c, i) => cardHtml(c, false, i)).join('')}</div></div>
+      ${hands(hide, ARC)}
       <p class="fmsg">${note || ''}</p>
     </div>
     <p class="note">A는 1 또는 11, J·Q·K는 10으로 세요. 21을 넘으면 져요.</p>`;
@@ -272,23 +274,29 @@
     const log = store.get('bj_log', []); log.unshift({ id: W.id, n: W.nickname, bet: P.staked, pay: P.total, o: P.outcome, t: Date.now() }); store.set('bj_log', log.slice(0, 500));
     drawLog();
     const good = G.log.filter(x => x.choice === x.best).length;
-    render(`${table(note, 3)}
-    <div class="result" style="margin-top:24px"><p class="lab">${esc(P.outcome)} · 돌려받는 돈</p><div class="amt">${won(P.total)}원</div>
-      <dl class="rows"><div><dt>건 돈</dt><dd>${won(P.staked)}원${G.ins ? ' (보험료 포함)' : ''}</dd></div><div><dt>손익</dt><dd class="${net >= 0 ? 'okc' : 'badc'}">${sign(net)}원</dd></div>${P.insPay ? `<div><dt>보험금</dt><dd>${won(P.insPay)}원</dd></div>` : ''}<div><dt>지갑</dt><dd id="bjPay"><span class="spinner"></span>넣는 중</dd></div></dl></div>
-    ${G.log.length ? `<h3 class="sec">내 선택과 기본 전략 비교</h3>
-    <div class="scroll"><table><thead><tr><th>상황</th><th>내 선택</th><th>기본 전략</th><th></th></tr></thead><tbody>
-    ${G.log.map(x => `<tr><td>${esc(x.sit)}</td><td>${LABEL[x.choice]}</td><td>${LABEL[x.best]}</td><td class="${x.choice === x.best ? 'okc' : 'badc'}">${x.choice === x.best ? '같음' : '다름'}</td></tr>`).join('')}
-    </tbody></table></div>
-    <p class="note">기본 전략은 수학적으로 계산한, 오래 하면 가장 덜 잃는 선택이에요. ${G.log.length}번 중 ${good}번 같았어요. 기본 전략대로 해도 질 수 있고, 다르게 해도 이길 수 있어요. 한 판의 결과는 운이지만, 선택이 좋았는지는 따로 따져 볼 수 있어요.</p>` : '<p class="note">이번 판은 고를 기회 없이 끝났어요.</p>'}
-    <div class="explain"><h3>카지노는 왜 늘 돈을 벌까요?</h3>
-    <p><b class="term">하우스 엣지</b>블랙잭에서는 내가 먼저 카드를 받아요. 그래서 나와 딜러가 둘 다 21을 넘어도 먼저 넘은 내가 져요. 이 작은 차이 때문에 기본 전략대로 해도 평균적으로 건 돈의 약 0.5%를 잃고, 감으로 하면 더 많이 잃어요.</p>
-    <p><b class="term">기대값과 대수의 법칙</b>한 판은 이길 수 있어도, 여러 판을 할수록 결과는 평균(조금씩 손해)에 가까워져요. 카지노는 아주 많은 판을 하니까 결국 돈을 벌어요.</p>
-    ${G.log.some(x => x.kind === 'ins') ? '<p><b class="term">보험</b>이 게임의 보험은 확률로 따지면 손해예요. 실제 보험도 평균적으로는 받는 돈이 낸 돈보다 적게 설계돼 있어요. 그래도 사람들은 큰 손실을 피하려고 보험에 들어요. 이것을 <b>위험 회피</b>라고 해요.</p>' : ''}</div>
+    const pages = [
+      { h: '내 선택과 기본 전략', html: G.log.length ? `<div class="scroll"><table class="compact"><thead><tr><th>상황</th><th>내 선택</th><th>기본 전략</th><th></th></tr></thead><tbody>
+        ${G.log.map(x => `<tr><td>${esc(x.sit)}</td><td>${LABEL[x.choice]}</td><td>${LABEL[x.best]}</td><td class="${x.choice === x.best ? 'okc' : 'badc'}">${x.choice === x.best ? '같음' : '다름'}</td></tr>`).join('')}
+        </tbody></table></div><p>기본 전략은 수학적으로 계산한, 오래 하면 가장 덜 잃는 선택이에요. ${G.log.length}번 중 ${good}번 같았어요.</p><p>기본 전략대로 해도 질 수 있고, 다르게 해도 이길 수 있어요. 한 판의 결과는 운이지만, 선택이 좋았는지는 따로 따져 볼 수 있어요.</p>`
+        : '<p>이번 판은 처음 두 장으로 승부가 나서 고를 기회가 없었어요.</p><p>다음 판에서 한 장 더 받을지 멈출지 고르게 되면, 수학적으로 가장 덜 잃는 선택(기본 전략)과 비교해 드려요.</p>' },
+      { h: '하우스 엣지', html: '<p>블랙잭에서는 내가 먼저 카드를 받아요. 그래서 나와 딜러가 둘 다 21을 넘어도 먼저 넘은 내가 져요.</p><p>이 작은 차이 때문에 기본 전략대로 해도 평균적으로 건 돈의 약 0.5%를 잃고, 감으로 하면 더 많이 잃어요.</p>' },
+      { h: '기대값과 대수의 법칙', html: '<p>한 판은 이길 수 있어도, 여러 판을 할수록 결과는 평균(조금씩 손해)에 가까워져요.</p><p>카지노는 아주 많은 판을 하니까 결국 돈을 벌어요. 그래서 카지노는 늘 이기는 쪽이에요.</p>' }];
+    if (G.log.some(x => x.kind === 'ins')) pages.push({ h: '보험과 위험 회피', html: '<p>이 게임의 보험은 확률로 따지면 손해예요. 실제 보험도 평균적으로는 받는 돈이 낸 돈보다 적게 설계돼 있어요.</p><p>그래도 사람들은 큰 손실을 피하려고 보험에 들어요. 이것을 <b>위험 회피</b>라고 해요.</p>' });
+    render(`<div class="toprow">${F.flow(STEPS, 3)}<span class="meta">${esc(W.nickname)} · ${esc(W.id)}번</span></div>
+    <div class="rgrid">
+      <div class="rmain">
+        ${table(note, 3, true)}
+        <div class="result"><p class="lab">${esc(P.outcome)} · 돌려받는 돈</p><div class="amt">${won(P.total)}원</div></div>
+        ${F.strip([[G.ins ? '건 돈·보험료' : '건 돈', won(P.staked) + '원'], ...(P.insPay ? [['보험금', won(P.insPay) + '원']] : []), ['손익', sign(net) + '원', net >= 0 ? 'okc' : 'badc']])}
+        <p class="paystate" id="bjPay"><span class="spinner"></span>지갑에 넣는 중</p>
+      </div>
+      ${F.explainer(pages)}
+    </div>
     <div class="btns end"><button class="btn primary" id="bjAgain" disabled>다음 참가자</button></div>`);
     const req = { id: W.id, playId: G.playId, amount: P.total, memo };
     const r = await api('payout', req);
     store.del('bj_active');
-    if (r.ok) $('#bjPay').textContent = `넣었어요 · 잔액 ${won(r.balance)}원 · 블랙잭 ${Math.max(0, W.left - 1)}번 남음`;
+    if (r.ok) $('#bjPay').textContent = `지갑에 넣었어요 · 잔액 ${won(r.balance)}원 · 블랙잭 ${Math.max(0, W.left - 1)}번 남음`;
     else { const un = store.get('bj_unsent', []); un.push(req); store.set('bj_unsent', un); $('#bjPay').textContent = `아직 못 넣었어요 (${r.msg}). 위쪽 안내에서 다시 보낼 수 있어요.`; paintBanner(); }
     $('#bjAgain').disabled = false; $('#bjAgain').onclick = () => intro(); $('#bjAgain').focus();
   }

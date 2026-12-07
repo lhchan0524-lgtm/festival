@@ -269,25 +269,29 @@
       : r2(p[end]) > r2(m) ? `판 뒤에 더 올라서 15초째에는 ${mx(p[end])}였어요.`
       : r2(p[end]) < r2(m) ? `판 뒤에 떨어져서 15초째에는 ${mx(p[end])}였어요. 잘 팔았어요.` : `15초째에도 ${mx(p[end])}였어요.`;
     const memo = `배율 주식 · ${m === 0 ? '상장폐지' : `${auto ? '자동 판매' : sec(i) + '초 판매'} ${mx(m)}`}`;
+    const pages = [
+      { h: '랜덤워크', html: '<p>이 게임의 배율은 매 순간 무작위로 움직여요. 지금까지 오른 흐름을 보고 다음 움직임을 맞힐 수는 없어요.</p><p>실제 주가도 짧은 시간에는 이와 비슷하게 움직여요.</p>' },
+      { h: '언제 팔아도 평균은 같아요', html: '<p>일찍 팔든 끝까지 들고 있든, 평균적으로는 건 돈의 약 95%를 돌려받도록 만들었어요. 나머지 5%는 수수료예요.</p><p>카지노가 결국 돈을 버는 이유(하우스 엣지)와 같아서, 파는 타이밍으로는 평균을 바꿀 수 없어요.</p>' },
+      { h: '처분 효과', html: '<p>오르면 이익을 놓칠까 봐 빨리 팔고, 내리면 본전이 될 때까지 버티고 싶어져요.</p><p>실제 투자자들에게서도 자주 나타나는 습관이에요. 이번에 나는 어땠는지 떠올려 보세요.</p>' },
+      { h: '사후 확신 편향', html: `<p>그래프 전체를 보고 나면 "최고점(${mx(peak)})에서 팔았어야지" 싶지만, 그 순간에는 앞으로 어떻게 될지 알 수 없었어요.</p><p>결과를 알고 나서 "그럴 줄 알았어"라고 느끼는 마음이에요.</p>` }];
+    if (dead) pages.push({ h: '상장폐지와 분산 투자', html: '<p>회사에 큰 문제가 생기면 주식이 거래소에서 퇴출되고 가치가 거의 0이 될 수 있어요.</p><p>한 종목에 모든 돈을 넣으면 위험한 이유예요. 여러 곳에 나눠 투자하는 것을 분산 투자라고 해요.</p>' });
     render(`${F.flow(STEPS, 3)}
-    <div class="result"><p class="lab">${esc(W.nickname)} 님이 돌려받는 돈</p><div class="amt">${won(pay)}원</div>
-      <p class="sub">${how} ${after}</p>
-      <dl class="rows"><div><dt>산 금액</dt><dd>${won(G.bet)}원</dd></div><div><dt>판 배율</dt><dd>${m === 0 ? '0배 (상장폐지)' : mx(m)}</dd></div>${m === 0 ? '' : `<div><dt>수수료 ${FEE * 100}%</dt><dd>−${won(Math.round(G.bet * r2(m)) - pay)}원</dd></div>`}<div><dt>손익</dt><dd class="${net >= 0 ? 'okc' : 'badc'}">${sign(net)}원</dd></div><div><dt>지갑</dt><dd id="skPayState"><span class="spinner"></span>넣는 중</dd></div></dl></div>
-    <h3 class="sec">15초 동안의 배율</h3>
-    <div class="ticker">${chart(p, end, { sold: auto ? null : i, peak: true, dot: false, w: 1000, h: 300 })}</div>
-    <p class="note">최고점은 ${sec(pi)}초의 ${mx(peak)}였어요. ${dead ? `${sec(end)}초에 상장폐지됐어요.` : `15초째 배율은 ${mx(p[end])}였어요.`}</p>
-    <div class="explain"><h3>언제 팔아야 했을까요?</h3>
-    <p><b class="term">랜덤워크</b>이 게임의 배율은 매 순간 무작위로 움직여요. 지금까지 오른 흐름을 보고 다음 움직임을 맞힐 수는 없어요. 실제 주가도 짧은 시간에는 이와 비슷하게 움직여요.</p>
-    <p><b class="term">언제 팔아도 평균은 같아요</b>일찍 팔든 끝까지 들고 있든, 평균적으로는 건 돈의 약 95%를 돌려받도록 만들었어요. 나머지 5%는 수수료예요. 카지노가 결국 돈을 버는 이유(하우스 엣지)와 같아서, 파는 타이밍으로는 평균을 바꿀 수 없어요.</p>
-    <p><b class="term">처분 효과</b>오르면 이익을 놓칠까 봐 빨리 팔고, 내리면 본전이 될 때까지 버티고 싶어져요. 실제 투자자들에게서도 자주 나타나는 습관이에요.</p>
-    <p><b class="term">사후 확신 편향</b>그래프 전체를 보고 나면 "최고점에서 팔았어야지" 싶지만, 그 순간에는 앞으로 어떻게 될지 알 수 없었어요.</p>
-    ${dead ? '<p><b class="term">상장폐지와 분산 투자</b>회사에 큰 문제가 생기면 주식이 거래소에서 퇴출되고 가치가 거의 0이 될 수 있어요. 한 종목에 모든 돈을 넣으면 위험한 이유예요.</p>' : ''}</div>
+    <div class="rgrid">
+      <div class="rmain">
+        <div class="result"><p class="lab">${esc(W.nickname)} 님이 돌려받는 돈</p><div class="amt">${won(pay)}원</div></div>
+        <p class="rsub">${how} ${after}</p>
+        ${F.strip([['산 금액', won(G.bet) + '원'], ['판 배율', m === 0 ? '0배' : mx(m)], ...(m === 0 ? [] : [['수수료 ' + FEE * 100 + '%', '−' + won(Math.round(G.bet * r2(m)) - pay) + '원']]), ['손익', sign(net) + '원', net >= 0 ? 'okc' : 'badc']])}
+        <p class="paystate" id="skPayState"><span class="spinner"></span>지갑에 넣는 중</p>
+        <div class="ticker">${chart(p, end, Object.assign({ sold: auto ? null : i, peak: true, dot: false }, innerWidth < innerHeight ? { w: 800, h: 240 } : { w: 660, h: 240 }))}</div>
+      </div>
+      ${F.explainer(pages)}
+    </div>
     <div class="btns end"><button class="btn primary" id="skAgain" disabled>다음 참가자</button></div>`);
     logPlay({ id: W.id, n: W.nickname, bet: G.bet, pay, o: m === 0 ? '상장폐지' : `${auto ? '자동' : sec(i) + '초'} ${mx(m)}` });
     const req = { id: W.id, playId: G.playId, amount: pay, memo };
     const r = await api('payout', req);
     store.del('sk_active');
-    if (r.ok) $('#skPayState').textContent = `넣었어요 · 잔액 ${won(r.balance)}원 · ${Math.max(0, W.left - 1)}번 남음`;
+    if (r.ok) $('#skPayState').textContent = `지갑에 넣었어요 · 잔액 ${won(r.balance)}원 · ${Math.max(0, W.left - 1)}번 남음`;
     else { const un = store.get('sk_unsent', []); un.push(req); store.set('sk_unsent', un); $('#skPayState').textContent = `아직 못 넣었어요 (${r.msg}). 위쪽 안내에서 다시 보낼 수 있어요.`; paintBanner(); }
     $('#skAgain').disabled = false; $('#skAgain').onclick = () => intro(); $('#skAgain').focus();
   }
