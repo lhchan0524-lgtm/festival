@@ -14,7 +14,7 @@
 <link rel="icon" href="icons/icon-192.png">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.css" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="css/style.css?v=202612072032">
+<link rel="stylesheet" href="css/style.css?v=202612072047">
 </head>
 <body>
 <header class="top">
@@ -299,8 +299,8 @@
       <label class="field">최소 베팅(원)<input id="sTmMin" inputmode="numeric"></label>
       <label class="field">최대 베팅(원)<input id="sTmMax" inputmode="numeric"></label>
     </div>
-    <label class="field">숫자를 가리는 시간(목표 몇 초 전부터, 0이면 끝까지 보여 줌)<input id="sTmHide" inputmode="decimal"></label>
-    <p class="muted" style="margin-top:-6px">숫자가 끝까지 보이면 미리 박자를 맞춰 누를 수 있어서 ±0.15초 안에 드는 사람이 많아요. 0으로 바꾸면 배율표를 훨씬 좁게 고쳐 주세요.</p>
+    <label class="field">숫자가 모두 사라지는 시각(초, 0이면 끝까지 보여 줌)<input id="sTmFade" inputmode="decimal"></label>
+    <p class="muted" style="margin-top:-6px">시작하자마자 0.01초 자리부터 흐려지기 시작해 이 시각에 모두 사라져요. 기본 10초면 목표까지 약 10초를 머릿속으로 세요. 늦게 사라질수록 쉬워져서 부스가 더 많이 돌려주게 돼요. 0으로 하면 배율표를 훨씬 좁게 고쳐 주세요.</p>
     <label class="field">배율표 (한 줄에 하나: 오차(초), 배율)
       <textarea id="sTmBands" spellcheck="false" style="min-height:140px"></textarea></label>
     <p class="muted" style="margin-top:-6px">적힌 오차 이내면 그 배율, 어느 줄에도 안 들면 0배예요. 부스 기록의 평균 오차를 보고 조정하면 돼요.</p>
@@ -319,22 +319,22 @@
   <p class="muted" id="setMsg" aria-live="polite"></p>
 </form></dialog>
 
-<script src="config.js?v=202612072032"></script>
-<script src="js/anchor-items.js?v=202612072032"></script>
-<script src="js/vendor/jsQR.js?v=202612072032"></script>
-<script src="js/core.js?v=202612072032"></script>
-<script src="js/mock.js?v=202612072032"></script>
-<script src="js/entry.js?v=202612072032"></script>
-<script src="js/anchor.js?v=202612072032"></script>
-<script src="js/stock.js?v=202612072032"></script>
-<script src="js/blackjack.js?v=202612072032"></script>
-<script src="js/roulette.js?v=202612072032"></script>
-<script src="js/timer.js?v=202612072032"></script>
-<script src="js/invest-scenario.js?v=202612072032"></script>
-<script src="js/invest.js?v=202612072032"></script>
-<script src="js/settle.js?v=202612072032"></script>
-<script src="js/admin.js?v=202612072032"></script>
-<script src="js/phone.js?v=202612072032"></script>
-<script src="js/main.js?v=202612072032"></script>
+<script src="config.js?v=202612072047"></script>
+<script src="js/anchor-items.js?v=202612072047"></script>
+<script src="js/vendor/jsQR.js?v=202612072047"></script>
+<script src="js/core.js?v=202612072047"></script>
+<script src="js/mock.js?v=202612072047"></script>
+<script src="js/entry.js?v=202612072047"></script>
+<script src="js/anchor.js?v=202612072047"></script>
+<script src="js/stock.js?v=202612072047"></script>
+<script src="js/blackjack.js?v=202612072047"></script>
+<script src="js/roulette.js?v=202612072047"></script>
+<script src="js/timer.js?v=202612072047"></script>
+<script src="js/invest-scenario.js?v=202612072047"></script>
+<script src="js/invest.js?v=202612072047"></script>
+<script src="js/settle.js?v=202612072047"></script>
+<script src="js/admin.js?v=202612072047"></script>
+<script src="js/phone.js?v=202612072047"></script>
+<script src="js/main.js?v=202612072047"></script>
 </body>
 </html>

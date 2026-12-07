@@ -4,8 +4,8 @@
 (() => {
   const { $, esc, won, digits, sign, store, api, msg } = F;
   const BOOTH = 'timer';
-  const DEF = { min: 5000, max: 50000, hide: 10, bands: '0.05, 5\n0.15, 3\n0.4, 2\n0.8, 1\n1.5, 0.5' };
-  let cfg = Object.assign({}, DEF, store.get('tm_cfg', {}));
+  const DEF = { min: 5000, max: 50000, fade: 10, bands: '0.05, 5\n0.15, 3\n0.4, 2\n0.8, 1\n1.5, 0.5' };
+  let cfg = Object.assign({}, DEF, store.get('tm_cfg', {})); delete cfg.hide;
   const STEPS = ['카드 확인', '사건 고르기', '걸 돈', '타이머', '결과'];
   const LIMIT_S = 30; // 30초가 지나도 안 멈추면 시간 초과
   const EVENTS = [
@@ -55,8 +55,8 @@
       <p class="sub">경제사 사건이 일어난 해를 스톱워치로 맞히는 게임이에요. 1997년이면 19초&nbsp;97에 멈추면 돼요. 한 사람당 ${lim}번까지 할 수 있어요.</p>
       ${F.howto([
         '맞힐 사건을 먼저 골라요. 그 사건의 연도가 목표 시간이 돼요.',
-        cfg.hide > 0 ? `걸 돈을 정하고 시작을 누르면 스톱워치가 돌아가요. 목표 ${cfg.hide}초 전부터는 숫자가 가려져요.` : '걸 돈을 정하고 시작을 누르면 스톱워치가 돌아가요.',
-        `${cfg.hide > 0 ? '감으로 ' : ''}목표 시간에 맞춰 멈춤을 눌러요. 차이가 작을수록 많이 돌려받아요.`])}
+        cfg.fade > 0 ? `걸 돈을 정하고 시작을 누르면 스톱워치가 돌아가요. 숫자는 서서히 흐려져서 ${cfg.fade}초쯤이면 사라져요.` : '걸 돈을 정하고 시작을 누르면 스톱워치가 돌아가요.',
+        `${cfg.fade > 0 ? '나머지는 머릿속으로 세어 ' : ''}목표 시간에 맞춰 멈춤을 눌러요. 차이가 작을수록 많이 돌려받아요.`])}
       ${act ? `<div class="banner" style="margin:0 0 16px"><span>끝나지 않은 게임이 있어요: ${esc(act.id)}번 ${esc(act.nickname)} · ${won(act.total)}원</span><button class="btn" id="tmFix">${act.started ? '결과대로 정산하기' : '건 돈 돌려주기'}</button></div>` : ''}
       ${F.todo('운영진이 참가 카드의 QR을 찍으면 시작해요.')}
       <div class="cardin" data-card="timer"></div>
@@ -148,24 +148,35 @@
     };
   }
 
-  /* ---------- 4. 스톱워치 ---------- */
+  /* ---------- 4. 스톱워치 ----------
+     숫자는 시작 직후부터 오른쪽 자리부터 서서히 흐려져요(0.01초 → 0.1초 → 초).
+     cfg.fade초에 모두 사라지고, 그 뒤 목표까지는 머릿속으로 세요. 0이면 끝까지 보여 줌. */
+  const ease = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
+  const fadeOf = (t, T) => T > 0 ? [1 - ease((t - .6 * T) / (.4 * T)), 1 - ease((t - .35 * T) / (.15 * T)), 1 - ease((t - .15 * T) / (.15 * T))] : [1, 1, 1]; // [초, 0.1초, 0.01초]
   function timerScreen() {
-    const ev = EVENTS.find(x => x.y === G.y), target = tcs(ev.y);
-    const hideFrom = cfg.hide > 0 ? Math.max(0, target - cfg.hide * 100) : Infinity; // 0.01초 단위
+    const ev = EVENTS.find(x => x.y === G.y), target = tcs(ev.y), T = cfg.fade;
     render(`<div class="toprow">${F.flow(STEPS, 3)}<span class="meta">${esc(W.nickname)} · ${won(G.amount)}원 걸었어요</span></div>
       <div class="tmwrap">
         <p class="tmgoal"><span>${ev.y} ${esc(ev.name)}</span> 목표 <b>${fmt(target)}초</b></p>
-        <div class="tmclock" aria-live="off"><span id="tmNum">00.00</span><small>초</small></div>
+        <div class="tmclock" aria-live="off">
+          <div class="tmrow"><span class="tmd" id="tmNum"><i>0</i><i>0</i><i>.</i><i>0</i><i>0</i></span><small>초</small></div>
+          <p class="tmcue" id="tmCue">${T > 0 ? '시작하면 0.01초 자리부터 숫자가 흐려져요' : '숫자는 끝까지 보여요'}</p>
+        </div>
         <button class="btn primary tmbtn" id="tmBtn">시작</button>
-        <p class="note" id="tmNote">시작을 누르면 스톱워치가 돌아가요. 목표 시간에 맞춰 멈춤을 누르세요.${cfg.hide > 0 ? ` 목표 ${cfg.hide}초 전부터는 숫자가 가려져요.` : ''}</p>
+        <p class="note" id="tmNote">${T > 0 ? `숫자는 0.01초 → 0.1초 → 초 순서로 흐려져 ${T}초쯤 모두 사라져요. 그다음은 머릿속으로 세세요.` : '목표 시간에 맞춰 멈춤을 누르세요.'}</p>
       </div>`);
-    const btn = $('#tmBtn'), num = $('#tmNum');
-    let t0 = 0, state = 'ready', hidden = false;
+    const btn = $('#tmBtn'), d = [...document.querySelectorAll('#tmNum i')], cue = $('#tmCue');
+    let t0 = 0, state = 'ready', phase = '';
+    const show = (cs, op) => {
+      const txt = fmt(Math.min(cs, 9999));
+      [0, 1, 2, 3, 4].forEach(i => { d[i].textContent = txt[i]; d[i].style.opacity = op ? (i < 3 ? op[0] : i === 3 ? op[1] : op[2]).toFixed(3) : ''; });
+    };
+    const setCue = (k, text) => { if (phase === k) return; phase = k; cue.textContent = text; cue.classList.toggle('go', k === 'gone'); };
     const now = e => (e && e.timeStamp && e.timeStamp < 1e11) ? e.timeStamp : performance.now();
     const tick = () => {
-      const cs = Math.floor((performance.now() - t0) / 10);
-      if (cs >= hideFrom) { if (!hidden) { hidden = true; num.textContent = '??.??'; num.parentNode.classList.add('hid'); $('#tmNote').textContent = `숫자가 가려졌어요. 지금부터 ${cfg.hide}초를 머릿속으로 세어 보세요.`; } }
-      else num.textContent = fmt(Math.min(cs, 9999));
+      const ms = performance.now() - t0, cs = Math.floor(ms / 10), t = ms / 1000;
+      show(cs, fadeOf(t, T));
+      if (T > 0) setCue(t >= T ? 'gone' : 'fade', t >= T ? '이제 머릿속으로 세어요' : '숫자가 서서히 사라져요');
       if (cs >= LIMIT_S * 100) { stop(null); return; }
       raf = requestAnimationFrame(tick);
     };
@@ -177,7 +188,8 @@
       const cs = ms == null ? null : Math.floor(ms / 10);
       G.stopCs = cs;
       const act = store.get('tm_active', {}); act.stopCs = cs; store.set('tm_active', act);
-      num.textContent = cs == null ? '시간 초과' : fmt(cs); num.parentNode.classList.remove('hid');
+      if (cs == null) { d.forEach((x, i) => { x.textContent = i === 2 ? '.' : '-'; x.style.opacity = ''; }); setCue('end', '시간 초과'); }
+      else { show(cs, null); setCue('end', '여기서 멈췄어요'); }
       btn.disabled = true; btn.textContent = cs == null ? '시간 초과' : '멈췄어요';
       $('#tmNote').textContent = '잠시 뒤 결과를 보여 드려요.';
       setTimeout(resolve, 1100);
@@ -188,7 +200,7 @@
         state = 'run'; t0 = now(e);
         const act = store.get('tm_active', {}); act.started = true; store.set('tm_active', act);
         btn.textContent = '멈춤'; btn.classList.add('stop');
-        $('#tmNote').textContent = cfg.hide > 0 ? `목표 ${cfg.hide}초 전부터는 숫자가 가려져요.` : '목표 시간에 맞춰 멈춤을 누르세요.';
+        if (T <= 0) setCue('run', '목표 시간에 맞춰 멈추세요');
         raf = requestAnimationFrame(tick);
       } else stop(e);
     });
@@ -207,8 +219,8 @@
     const log = store.get('tm_log', []); log.unshift({ id: W.id, n: W.nickname, bet: G.amount, pay, err, o: `${ev.y} ${ev.name} · ${cs == null ? '시간 초과' : `${fmt(cs)}초 (오차 ${err.toFixed(2)})`}`, t: Date.now() }); store.set('tm_log', log.slice(0, 300)); drawLog();
     const pages = [
       { h: `${ev.y} ${ev.name}`, html: ev.story.map(p => `<p>${esc(p)}</p>`).join('') },
-      cfg.hide > 0
-        ? { h: '머릿속 시계는 얼마나 정확할까요?', html: `<p>숫자가 가려진 마지막 ${cfg.hide}초는 머릿속으로 세야 해요. 사람의 시간 감각은 세는 시간이 길수록 더 크게 흔들려서, 10초를 세면 1초 안팎으로 어긋나는 일이 흔해요.</p><p>${err == null ? '이번에는 시간이 지나도 멈추지 않았어요.' : `이번에는 ${err.toFixed(2)}초 ${errCs === 0 ? '어긋났어요. 아주 드문 결과예요.' : early ? '일찍 멈췄어요. 긴장하면 시간이 빨리 가는 것처럼 느껴 일찍 누르는 사람이 많아요.' : '늦게 멈췄어요. 숫자가 사라진 뒤 세기 시작하는 데 걸린 시간만큼 늦어지기 쉬워요.'}`}</p>` }
+      cfg.fade > 0 && target / 100 > cfg.fade
+        ? { h: '머릿속 시계는 얼마나 정확할까요?', html: `<p>숫자가 사라진 ${cfg.fade}초부터 목표까지 약 ${(target / 100 - cfg.fade).toFixed(1)}초는 머릿속으로 세야 해요. 사람의 시간 감각은 세는 시간이 길수록 더 크게 흔들려서, 10초를 세면 1초 안팎으로 어긋나는 일이 흔해요.</p><p>${err == null ? '이번에는 시간이 지나도 멈추지 않았어요.' : `이번에는 ${err.toFixed(2)}초 ${errCs === 0 ? '어긋났어요. 아주 드문 결과예요.' : early ? '일찍 멈췄어요. 긴장하면 시간이 빨리 가는 것처럼 느껴 일찍 누르는 사람이 많아요.' : '늦게 멈췄어요. 숫자가 흐려지는 동안 박자를 놓치면 그만큼 늦어지기 쉬워요.'}`}</p>` }
         : { h: '왜 0.01초를 맞히기 어려울까요?', html: '<p>사람은 눈으로 보고 손가락을 움직이기까지 보통 0.2초쯤 걸려요(반응 시간). 그래서 숫자를 보고 누르면 늦고, 미리 예측해서 눌러야 해요.</p><p>게다가 패드 화면은 1초에 60번 바뀌어서, 0.01초 단위 숫자 중 일부는 화면에 나타나지도 않아요.</p>' },
       { h: '시장 타이밍', html: '<p>주식을 가장 쌀 때 사서 가장 비쌀 때 파는 걸 시장 타이밍이라고 해요. 정해진 목표가 있는 스톱워치도 이렇게 어려운데, 목표가 언제인지조차 모르는 시장에서는 훨씬 더 어려워요.</p><p>그래서 많은 투자자는 타이밍을 노리기보다 매달 조금씩 나눠 사는 방법(적립식 투자)을 써요.</p>' }];
     render(`<div class="toprow">${F.flow(STEPS, 4)}<span class="meta">${esc(W.nickname)} · ${esc(W.id)}번</span></div>
@@ -248,13 +260,13 @@
     init() {},
     show() { paintBanner(); drawLog(); if (!G) intro(); },
     settings: {
-      fill(def) { const a = def ? DEF : cfg; $('#sTmMin').value = won(a.min); $('#sTmMax').value = won(a.max); $('#sTmHide').value = a.hide; $('#sTmBands').value = a.bands; },
+      fill(def) { const a = def ? DEF : cfg; $('#sTmMin').value = won(a.min); $('#sTmMax').value = won(a.max); $('#sTmFade').value = a.fade; $('#sTmBands').value = a.bands; },
       save() {
-        const mn = digits($('#sTmMin').value), mx = digits($('#sTmMax').value), hide = Math.max(0, Math.min(15, parseFloat($('#sTmHide').value) || 0));
+        const mn = digits($('#sTmMin').value), mx = digits($('#sTmMax').value), fade = Math.max(0, Math.min(19, parseFloat($('#sTmFade').value) || 0));
         const bands = $('#sTmBands').value.trim();
         if (!mn || mx < mn) return '최대 베팅이 최소 베팅보다 커야 해요.';
         if (!parseBands(bands).length) return '배율표를 한 줄에 하나씩 "오차(초), 배율" 모양으로 적어 주세요. 예: 0.05, 2';
-        cfg = { min: mn, max: mx, hide, bands }; store.set('tm_cfg', cfg); if (!G) intro();
+        cfg = { min: mn, max: mx, fade, bands }; store.set('tm_cfg', cfg); if (!G) intro();
         return '저장했어요. 다음 참가자부터 적용돼요.';
       }
     },
