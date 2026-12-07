@@ -235,6 +235,16 @@ window.F = (() => {
     x.querySelector('[data-xp="1"]').textContent = i === n - 1 ? '처음으로' : '다음';
   }
   /* 결과 요약 한 줄: [['건 돈','30,000원'], ['손익','+5,000원','okc']] */
+  /* 결과 화면 아래 버튼: 남은 횟수와 잔액이 되면 같은 참가자가 카드를 다시 찍지 않고 이어서 하는 "다시 시도" */
+  const againBtns = p => `<div class="btns end again"><button class="btn primary hide" id="${p}Retry"></button><button class="btn primary" id="${p}Again" disabled>다음 참가자</button></div>`;
+  function setAgain(p, { ok, left, balance, min, onRetry, onNext }) {
+    const re = $('#' + p + 'Retry'), nx = $('#' + p + 'Again');
+    nx.disabled = false; nx.onclick = onNext;
+    if (ok && left > 0 && balance >= min) {
+      re.textContent = `다시 시도 · ${left}번 남음`; re.classList.remove('hide'); nx.classList.replace('primary', 'ghost');
+      re.onclick = () => { re.disabled = nx.disabled = true; onRetry(); }; re.focus();
+    } else nx.focus();
+  }
   const strip = items => `<dl class="strip">${items.map(([k, v, c]) => `<div><dt>${esc(k)}</dt><dd${c ? ` class="${c}"` : ''}>${esc(v)}</dd></div>`).join('')}</dl>`;
   const COIN = { 5000: ['c5', '5천'], 10000: ['c10', '1만'], 20000: ['c20', '2만'], 30000: ['c30', '3만'], 50000: ['c50', '5만'], 100000: ['c100', '10만'] };
   const coins = (values, allIn) => `<div class="chips coins">${values.map(v => `<button class="chip coin ${COIN[v] ? COIN[v][0] : 'c10'}" data-b="${v}" aria-pressed="false" aria-label="${won(v)}원">${COIN[v] ? COIN[v][1] : won(v)}<small>원</small></button>`).join('')}${allIn ? `<button class="chip coin call" data-b="${allIn}" aria-pressed="false" aria-label="전부 ${won(allIn)}원">전부<small>${won(allIn)}</small></button>` : ''}</div>`;
@@ -287,5 +297,5 @@ window.F = (() => {
     paintPin();
   }
 
-  return { fit, explainer, strip, $, esc, won, digits, sign, store, api, rawApi, ping, askPin, getPin, state, isMock, cardInput, scan, msg, fmtTime, BOOTH_NAMES, STATION_NAMES, stationLabel, padNo, playsLeft, numpad, lockView, applyLock, mockParam, cleanId, flow, todo, howto, coins, init, views: {} };
+  return { fit, explainer, strip, againBtns, setAgain, $, esc, won, digits, sign, store, api, rawApi, ping, askPin, getPin, state, isMock, cardInput, scan, msg, fmtTime, BOOTH_NAMES, STATION_NAMES, stationLabel, padNo, playsLeft, numpad, lockView, applyLock, mockParam, cleanId, flow, todo, howto, coins, init, views: {} };
 })();

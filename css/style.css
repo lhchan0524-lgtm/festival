@@ -233,7 +233,7 @@ table.compact td:first-child{white-space:normal;line-height:1.35}
 .felt.mini .pc b{font-size:clamp(20px,2.2vw,26px)}
 .felt.mini .pc span{font-size:var(--fs-sm)}
 .felt.mini .fmsg{grid-column:1/-1;margin-top:12px;font-size:var(--fs-base)}
-.btns.end:has(#again),.btns.end:has(#bjAgain),.btns.end:has(#skAgain){margin-top:20px}
+.btns.end:has(#again),.btns.end.again{margin-top:20px}
 
 .sum,.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:4px 16px;margin:10px 0 16px}
 .sum div,.stats div{padding:6px 0}

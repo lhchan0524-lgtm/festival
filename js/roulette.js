@@ -241,14 +241,14 @@
       </div>
       ${F.explainer(pages)}
     </div>
-    <div class="btns end"><button class="btn primary" id="rlAgain" disabled>다음 참가자</button></div>`);
+    ${F.againBtns('rl')}`);
     logPlay({ id: W.id, n: W.nickname, bet: G.amount, pay, o: `${b.name} · ${n}` });
     const req = { id: W.id, playId: G.playId, amount: pay, memo };
     const r = await api('payout', req);
     store.del('rl_active');
     if (r.ok) $('#rlPay').textContent = `지갑에 넣었어요 · 잔액 ${won(r.balance)}원 · 룰렛 ${Math.max(0, W.left - 1)}번 남음`;
     else { const un = store.get('rl_unsent', []); un.push(req); store.set('rl_unsent', un); $('#rlPay').textContent = `아직 못 넣었어요 (${r.msg}). 위쪽 안내에서 다시 보낼 수 있어요.`; paintBanner(); }
-    $('#rlAgain').disabled = false; $('#rlAgain').onclick = () => intro(); $('#rlAgain').focus();
+    F.setAgain('rl', { ok: r.ok, left: W.left - 1, balance: r.balance, min: cfg.min, onRetry: () => { const id = W.id; intro(); lookup(id); }, onNext: () => intro() });
   }
 
   /* ---------- 부스 기록 ---------- */

@@ -292,13 +292,13 @@
       </div>
       ${F.explainer(pages)}
     </div>
-    <div class="btns end"><button class="btn primary" id="bjAgain" disabled>다음 참가자</button></div>`);
+    ${F.againBtns('bj')}`);
     const req = { id: W.id, playId: G.playId, amount: P.total, memo };
     const r = await api('payout', req);
     store.del('bj_active');
     if (r.ok) $('#bjPay').textContent = `지갑에 넣었어요 · 잔액 ${won(r.balance)}원 · 블랙잭 ${Math.max(0, W.left - 1)}번 남음`;
     else { const un = store.get('bj_unsent', []); un.push(req); store.set('bj_unsent', un); $('#bjPay').textContent = `아직 못 넣었어요 (${r.msg}). 위쪽 안내에서 다시 보낼 수 있어요.`; paintBanner(); }
-    $('#bjAgain').disabled = false; $('#bjAgain').onclick = () => intro(); $('#bjAgain').focus();
+    F.setAgain('bj', { ok: r.ok, left: W.left - 1, balance: r.balance, min: cfg.min, onRetry: () => { const id = W.id; intro(); lookup(id); }, onNext: () => intro() });
   }
 
   function drawLog() {

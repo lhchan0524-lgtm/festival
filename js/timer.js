@@ -232,13 +232,13 @@
       </div>
       ${F.explainer(pages, '경제사 이야기')}
     </div>
-    <div class="btns end"><button class="btn primary" id="tmAgain" disabled>다음 참가자</button></div>`);
+    ${F.againBtns('tm')}`);
     const req = { id: W.id, playId: G.playId, amount: pay, memo };
     const r = await api('payout', req);
     store.del('tm_active');
     if (r.ok) $('#tmPay').textContent = `지갑에 넣었어요 · 잔액 ${won(r.balance)}원 · ${Math.max(0, W.left - 1)}번 남음`;
     else { const un = store.get('tm_unsent', []); un.push(req); store.set('tm_unsent', un); $('#tmPay').textContent = `아직 못 넣었어요 (${r.msg}). 위쪽 안내에서 다시 보낼 수 있어요.`; paintBanner(); }
-    $('#tmAgain').disabled = false; $('#tmAgain').onclick = () => intro(); $('#tmAgain').focus();
+    F.setAgain('tm', { ok: r.ok, left: W.left - 1, balance: r.balance, min: cfg.min, onRetry: () => { const id = W.id; intro(); lookup(id); }, onNext: () => intro() });
   }
 
   /* ---------- 부스 기록 (평균 오차도 보여 줘서 배율표를 조정할 때 참고) ---------- */
