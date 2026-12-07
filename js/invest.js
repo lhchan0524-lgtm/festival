@@ -38,41 +38,54 @@
   const used = () => PK.reduce((s, k) => s + alloc[k], 0);
 
   /* 배분 화면: 상품마다 슬라이더(10만 원 단위, 최대 70만 원) + '남은 돈 전부' 버튼. 다시 그리지 않고 값만 바꿔서 끌기가 끊기지 않게 */
+  /* 나눠 담기: 상품마다 금액 칸(0, 10만 … 70만)을 한 번 눌러 정함. 손가락으로 칸을 따라 밀어도 돼요.
+     (패드에서 막대 손잡이를 정확히 잡아 끌기가 어려워서 칸 누르기로 바꿈) */
   function allocScreen() {
-    const N = S.maxShare / S.step, CAP = S.maxShare;
+    const N = S.maxShare / S.step, CAP = S.maxShare, unit = v => v ? `${won(v * S.step / 10000)}만` : '0';
     $('#ivBoard').innerHTML = `${F.flow(STEPS, 1)}
       <h2 class="title">${won(S.budget / 10000)}만 원을 나눠 담아 주세요</h2>
-      <p class="sub">${esc(who.nickname)} 님(${esc(who.id)}번) · 막대를 밀어서 정해요. 한 상품에는 ${won(CAP / 10000)}만 원까지, ${won(S.step / 10000)}만 원 단위로 담을 수 있어요.</p>
+      <p class="sub">${esc(who.nickname)} 님(${esc(who.id)}번) · 담을 금액 칸을 누르세요. 한 상품에는 ${won(CAP / 10000)}만 원까지 담을 수 있어요.</p>
       <details class="newsfold"><summary>뉴스 다시 보기</summary>${newsHtml()}</details>
       <div class="alloc">${S.products.map(p => `<div class="arow" data-row="${p.key}">
           <div class="ahead"><b>${esc(p.name)}</b><span class="risk">${esc(p.risk)}</span><span class="aval" data-val="${p.key}">0원</span></div>
           <p class="adesc">${esc(p.desc)}</p>
-          <div class="aslide"><div class="atrack"><input type="range" min="0" max="${N}" step="1" value="0" data-r="${p.key}" aria-label="${esc(p.name)}에 담을 금액">
-          <div class="ticks" aria-hidden="true"><span>0</span><span>${won(CAP / 2 / 10000)}만</span><span>${won(CAP / 10000)}만</span></div></div>
-          <button class="btn ghost sm" data-rest="${p.key}">남은 돈 넣기</button></div>
+          <div class="blocks" data-r="${p.key}" role="group" aria-label="${esc(p.name)}에 담을 금액">${Array.from({ length: N + 1 }, (_, v) =>
+            `<button type="button" class="blk${v ? '' : ' zero'}" data-v="${v}" aria-label="${esc(p.name)} ${v ? won(v * S.step) + '원' : '0원'}">${unit(v)}</button>`).join('')}</div>
         </div>`).join('')}</div>
       <div class="leftrow"><span>남은 투자금</span><b id="ivLeft"></b><button class="btn ghost sm" data-clear>모두 비우기</button></div>
       <div id="ivErr"></div>
       <div class="btns"><button class="btn primary" id="ivGo">다음</button><button class="btn ghost" id="ivCancel">취소</button></div>`;
+    const setTo = (k, v) => { const max = Math.min(CAP, S.budget - (used() - alloc[k])); const a = v * S.step; if (a > max || a === alloc[k]) return; alloc[k] = a; sync(); };
     const sync = () => {
       const left = S.budget - used();
       PK.forEach(k => {
-        const r = document.querySelector(`[data-r="${k}"]`);
-        r.value = alloc[k] / S.step;
-        r.style.setProperty('--p', (alloc[k] / CAP * 100) + '%'); // 막대 끝 = 최대 70만 원
+        const max = Math.min(CAP, alloc[k] + left), cur = alloc[k] / S.step;
+        document.querySelectorAll(`[data-r="${k}"] .blk`).forEach(b => {
+          const v = +b.dataset.v;
+          b.classList.toggle('fill', v > 0 && v <= cur);
+          b.classList.toggle('cur', v === cur);
+          b.setAttribute('aria-pressed', v === cur);
+          b.disabled = v * S.step > max;
+        });
         document.querySelector(`[data-val="${k}"]`).textContent = won(alloc[k]) + '원';
-        document.querySelector(`[data-rest="${k}"]`).disabled = left <= 0 || alloc[k] >= CAP;
         document.querySelector(`[data-row="${k}"]`).classList.toggle('on', alloc[k] > 0);
       });
       const el = $('#ivLeft'); el.textContent = won(left) + '원'; el.classList.toggle('okc', left === 0);
       if (left === 0) $('#ivErr').innerHTML = '';
     };
-    document.querySelectorAll('[data-r]').forEach(r => r.addEventListener('input', () => {
-      const k = r.dataset.r, others = used() - alloc[k];
-      alloc[k] = Math.min(+r.value * S.step, S.budget - others, CAP); // 남은 돈보다 많이 끌면 남은 만큼만
-      sync();
-    }));
-    document.querySelectorAll('[data-rest]').forEach(b => b.onclick = () => { const k = b.dataset.rest; alloc[k] = Math.min(CAP, alloc[k] + S.budget - used()); sync(); });
+    document.querySelectorAll('.blocks').forEach(g => {
+      const k = g.dataset.r;
+      const pick = e => { const b = document.elementFromPoint(e.clientX, e.clientY)?.closest('.blk'); if (b && g.contains(b) && !b.disabled) setTo(k, +b.dataset.v); };
+      /* 누른 칸에서 손을 떼면 그 금액으로. 가로로 밀면 지나가는 칸으로 바뀜.
+         세로로 움직이면 화면 스크롤로 넘어가서(pointercancel) 금액이 바뀌지 않음.
+         click 에만 기대지 않음: 패드에서 터치 직후 click 이 빠지는 경우가 있어서 */
+      let down = null;
+      g.addEventListener('pointerdown', e => { down = { x: e.clientX, drag: false }; });
+      g.addEventListener('pointermove', e => { if (!down) return; if (!down.drag && Math.abs(e.clientX - down.x) > 6) down.drag = true; if (down.drag) pick(e); });
+      g.addEventListener('pointerup', e => { if (down) pick(e); down = null; });
+      g.addEventListener('pointercancel', () => { down = null; });
+      g.addEventListener('click', e => { const b = e.target.closest('.blk'); if (b && !b.disabled) setTo(k, +b.dataset.v); }); // 키보드(Enter·Space)
+    });
     document.querySelector('[data-clear]').onclick = () => { PK.forEach(k => alloc[k] = 0); sync(); };
     $('#ivCancel').onclick = () => intro();
     $('#ivGo').onclick = () => { const left = S.budget - used(); if (left !== 0) { msg($('#ivErr'), 'err', `남은 투자금 ${won(left)}원을 마저 담아 주세요.`); return; } predictScreen(); };
