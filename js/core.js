@@ -253,15 +253,20 @@ window.F = (() => {
      11인치 아이패드(가로 1180×820, 세로 820×1180)에서 1배, 13인치는 가로 약 1.24배·세로 약 1.16배.
      레이아웃은 그대로 두고 글자·버튼·칩을 같은 비율로 키워요. 더 작은 화면은 줄이지 않아요.
      명예의 전당·결과 발표 화면은 원래 화면 크기에 맞춰 그려지므로 제외해요. */
-  function fit() {
+  /* 사파리는 스크롤할 때 주소창이 접혔다 펴지며 높이만 바뀌어요. 그때마다 다시 계산하면 화면 전체가 흔들리므로,
+     폭이 바뀔 때(패드를 돌리거나 화면 분할)와 화면 전환 때만 다시 계산해요. */
+  let fitW = 0;
+  function fit(force) {
     const w = innerWidth, h = innerHeight;
+    if (force !== true && w === fitW) return;
+    fitW = w;
     let s = w >= h ? Math.min(w / 1100, h / 820) : Math.min(w / 820, h / 1180);
     s = Math.max(1, Math.min(1.5, s));
     if (document.body.classList.contains('hallmode')) s = 1;
     document.documentElement.style.zoom = s > 1.01 ? s.toFixed(3) : '';
   }
   function init() {
-    fit();
+    fit(true);
     document.addEventListener('click', e => { const b = e.target.closest('[data-xp]'); if (b) stepExplainer(b.closest('.xpl'), +b.dataset.xp); });
     addEventListener('resize', fit);
     $('#pinBtn').onclick = () => askPin();
