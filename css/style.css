@@ -11,8 +11,8 @@ LAYOUT: 어두운 상단 바 + 밑줄 탭, 테이블 한 장에 '진행 막대 �
   --sans:-apple-system,BlinkMacSystemFont,"SF Pro Text","Apple SD Gothic Neo","Pretendard Variable",Pretendard,"Segoe UI",system-ui,sans-serif;
   --display:-apple-system,BlinkMacSystemFont,"SF Pro Display","Apple SD Gothic Neo","Pretendard Variable",Pretendard,"Segoe UI",system-ui,sans-serif;
   --num:var(--sans);
-  --hall:#0e1311; --surface:#171d1a; --felt:#15573f; --rail:#2b1e15;
-  --ink:#f3eee2; --ink-2:rgba(243,238,226,.86); --ink-3:rgba(243,238,226,.76); --ink-4:rgba(243,238,226,.6); /* 펠트 위 대비 5.9 / 5.0 / 3.8(입력칸 안 4.6) */
+  --hall:#0e1311; --surface:#171d1a; --felt:#124d38; --rail:#2b1e15; /* 어두운 부스에서도 글자가 또렷하게 펠트를 한 단계 어둡게 */
+  --ink:#f3eee2; --ink-2:rgba(243,238,226,.92); --ink-3:rgba(243,238,226,.82); --ink-4:rgba(243,238,226,.6); /* 펠트 위 대비 8.5 / 7.4 / 6.3 (규칙 글자는 7:1 이상) */
   --line:rgba(255,255,255,.12);
   --fill:rgba(0,0,0,.24); --fill-2:rgba(0,0,0,.36);
   --brass:#d8b45f; --brass-press:#c29d48; --brass-ink:#1f1708; --brass-line:rgba(216,180,95,.45);
@@ -20,12 +20,12 @@ LAYOUT: 어두운 상단 바 + 밑줄 탭, 테이블 한 장에 '진행 막대 �
   --ok:#f0cd72; --bad:#ffb4ab; /* 펠트 위 5.6 / 5.0 */
   --r-s:10px; --r-m:14px; --r-l:20px;
   /* 글자 크기: 애플 HIG 단계 (12 · 13 · 15 · 17 · 20 · 22 · 28) */
-  --fs-xs:12px; --fs-sm:13px; --fs-md:15px; --fs-base:17px; --fs-lg:20px; --fs-xl:22px; --fs-2xl:28px; --fs-key:24px;
+  --fs-xs:12px; --fs-sm:13px; --fs-md:15px; --fs-callout:16px; --fs-base:17px; --fs-read:18px; --fs-rule:19px; --fs-lg:20px; --fs-xl:22px; --fs-2xl:28px; --fs-key:24px;
   /* 움직임: 누름 반응은 빠르게, 상태 변화는 조금 천천히 */
   --dur-press:120ms; --dur-state:200ms; --dur-enter:280ms; --ease-out:cubic-bezier(.2,.8,.2,1);
   /* 아이패드 홈 화면 앱(전체 화면)에서 상태 막대·모서리 피하기 */
   --safe-t:env(safe-area-inset-top,0px); --safe-l:env(safe-area-inset-left,0px); --safe-r:env(safe-area-inset-right,0px); --safe-b:env(safe-area-inset-bottom,0px);
-  --noise:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.09'/%3E%3C/svg%3E");
+  --noise:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.06'/%3E%3C/svg%3E");
   --bg:var(--hall); --paper:var(--surface); --sub:var(--ink-2);
 }
 *{box-sizing:border-box;min-width:0}
@@ -71,7 +71,7 @@ main{max-width:1240px;margin:0 auto;padding:clamp(16px,2vw,24px) max(3vw,16px,va
 @media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
 .card{background:var(--surface);border-radius:var(--r-l);padding:clamp(20px,2.6vw,32px)}
 /* 펠트 테이블: 나무 레일 + 안쪽 황동 인쇄선 */
-.card.table{background:var(--noise),var(--felt);border:8px solid var(--rail);border-radius:28px;outline:1px solid var(--brass-line);outline-offset:-16px;padding:clamp(24px,3vw,36px)}
+.card.table{font-weight:500;background:var(--noise),var(--felt);border:8px solid var(--rail);border-radius:28px;outline:1px solid var(--brass-line);outline-offset:-16px;padding:clamp(24px,3vw,36px)}
 .stage{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr);gap:clamp(24px,3.4vw,48px);align-items:start}
 @media(max-width:1060px){
   .stage{grid-template-columns:minmax(0,1fr);gap:20px}
@@ -82,10 +82,10 @@ main{max-width:1240px;margin:0 auto;padding:clamp(16px,2vw,24px) max(3vw,16px,va
 
 /* ================= 글자 ================= */
 .title,.big{font-size:clamp(24px,2.6vw,28px);font-weight:700;letter-spacing:-.03em;margin:0 0 8px}
-.sub,.lead{color:var(--ink-2);font-size:var(--fs-base);line-height:1.6;margin:0 0 24px;max-width:60ch}
+.sub,.lead{color:var(--ink-2);font-size:var(--fs-read);line-height:1.6;margin:0 0 24px;max-width:60ch}
 .sub b,.lead b{color:var(--ink);font-weight:600}
 .sec{font-size:var(--fs-lg);font-weight:700;margin:32px 0 12px}
-.note{color:var(--ink-3);font-size:var(--fs-md);line-height:1.55;margin:8px 0 12px}
+.note{color:var(--ink-2);font-size:var(--fs-callout);line-height:1.55;margin:8px 0 12px}
 .note b{color:var(--ink-2);font-weight:600}
 .ask{font-size:var(--fs-lg);font-weight:700;margin:20px 0 6px}
 .side h2{font-size:var(--fs-lg);margin-bottom:2px}
@@ -150,10 +150,10 @@ select option{background:var(--surface);color:var(--ink)}
 .toprow{display:flex;align-items:center;justify-content:space-between;gap:6px 16px;flex-wrap:wrap;margin:0 0 24px}
 .toprow .flow{margin:0}
 .meta{font-size:var(--fs-md);color:var(--ink-3);white-space:nowrap}
-.todo{margin:0 0 12px;font-size:var(--fs-base);font-weight:500;color:var(--ink-2)}
+.todo{margin:0 0 12px;color:var(--ink);font-size:var(--fs-read);font-weight:600}
 .todo em{font-style:normal;font-weight:600;color:var(--ink)}
 .howto{list-style:none;counter-reset:h;padding:0;margin:0 0 28px;display:grid;gap:10px}
-.howto li{counter-increment:h;display:grid;grid-template-columns:24px minmax(0,1fr);gap:12px;font-size:var(--fs-base);line-height:1.55;color:var(--ink)}
+.howto li{counter-increment:h;display:grid;grid-template-columns:24px minmax(0,1fr);gap:12px;font-size:var(--fs-rule);line-height:1.55;color:var(--ink)}
 .howto li::before{content:counter(h);font-weight:700;color:var(--brass-text);text-align:center}
 .banner{max-width:1240px;margin:0 auto 14px;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between;padding:14px 16px;border-radius:var(--r-m);background:rgba(216,180,95,.16);color:#f2d68f;font-weight:600;font-size:var(--fs-md)}
 .banner .btn{min-height:42px;font-size:var(--fs-md);padding:8px 14px;background:var(--brass);color:var(--brass-ink)}
@@ -172,7 +172,7 @@ select option{background:var(--surface);color:var(--ink)}
 .panel h3{font-size:var(--fs-base);margin-bottom:4px;color:var(--brass-text)}
 .panel p{margin:0 0 10px;color:var(--ink-3);font-size:var(--fs-md)}
 .odds{list-style:none;margin:0;padding:0}
-.odds li{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:12px 0;border-top:1px solid var(--line);font-size:var(--fs-md);color:var(--ink-2)}
+.odds li{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:12px 0;border-top:1px solid var(--line);font-size:var(--fs-base);color:var(--ink-2)}
 .odds li b{font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
 
 /* ================= 정보·결과 ================= */
@@ -202,10 +202,10 @@ select option{background:var(--surface);color:var(--ink)}
 .strip{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);margin:12px 0 10px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
 .strip>div{padding:10px 10px 10px 0;min-width:0}
 .strip>div+div{padding-left:12px;border-left:1px solid var(--line)}
-.strip dt{font-size:var(--fs-sm);color:var(--ink-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.strip dt{font-size:var(--fs-md);color:var(--ink-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .strip dd{margin:2px 0 0;font:700 var(--fs-base)/1.3 var(--num);font-variant-numeric:tabular-nums;white-space:nowrap}
 .paystate{margin:0 0 14px;font-size:var(--fs-md);color:var(--ink-2)}
-table.compact{font-size:var(--fs-md)}
+table.compact{font-size:var(--fs-callout)}
 table.compact th,table.compact td{padding:8px 6px}
 table.compact td:first-child{white-space:normal;line-height:1.35}
 .xpl{display:flex;flex-direction:column;background:rgba(0,0,0,.22);border-radius:var(--r-l);padding:20px 22px 16px}
@@ -216,7 +216,7 @@ table.compact td:first-child{white-space:normal;line-height:1.35}
 .xp{grid-area:1/1;visibility:hidden;opacity:0;transition:opacity var(--dur-state) var(--ease-out)}
 .xp.on{visibility:visible;opacity:1}
 .xp h3{font-size:var(--fs-lg);margin-bottom:10px}
-.xp p{margin:0 0 10px;font-size:var(--fs-base);line-height:1.65;color:var(--ink-2)}
+.xp p{margin:0 0 10px;font-size:var(--fs-read);line-height:1.65;color:var(--ink-2)}
 .xp p b{color:var(--ink)}
 .xp table{margin-bottom:12px}
 .xpl footer{display:flex;align-items:center;gap:12px;margin-top:12px}
@@ -284,12 +284,12 @@ th{font-size:var(--fs-sm);color:var(--ink-3);font-weight:600}
 
 /* ================= 블랙잭: 테이블 위 카드 ================= */
 .felt{text-align:center;margin:0 0 6px}
-.felt .who{display:flex;align-items:center;justify-content:center;gap:8px;margin-bottom:10px;font-size:var(--fs-md);font-weight:600;color:var(--ink-2)}
+.felt .who{display:flex;align-items:center;justify-content:center;gap:8px;margin-bottom:10px;font-size:var(--fs-callout);font-weight:600;color:var(--ink-2)}
 .felt .who b{font:700 var(--fs-base)/1 var(--num);background:rgba(0,0,0,.28);color:var(--ink);border-radius:8px;padding:6px 10px;white-space:nowrap}
 .felt .fmsg{margin:12px 0 0;font-weight:600;font-size:var(--fs-base);color:var(--ink);min-height:1.4em}
 .felt .fmsg:empty{display:none}
 svg.arc{display:block;width:min(100%,600px);height:auto;margin:6px auto 8px;overflow:visible}
-svg.arc text{fill:var(--brass-text);font:600 15px var(--sans);letter-spacing:.06em}
+svg.arc text{fill:var(--brass-text);font:700 17px var(--sans);letter-spacing:.05em}
 .cards{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
 .pc{width:clamp(56px,6.6vw,76px);aspect-ratio:5/7;background:#fbf9f4;color:#191f28;border-radius:8px;box-shadow:0 2px 0 rgba(0,0,0,.3);display:grid;grid-template-rows:auto 1fr auto;padding:5px 6px;font:700 1em/1 var(--sans);text-align:left;animation:dealin var(--dur-enter) var(--ease-out) both;animation-delay:calc(var(--i)*60ms)}
 .pc span{font-size:clamp(13px,1.5vw,16px)}
@@ -302,7 +302,7 @@ svg.arc text{fill:var(--brass-text);font:600 15px var(--sans);letter-spacing:.06
 .decide .ask{margin-top:18px}
 .decide p{margin:0 0 14px;color:var(--ink-2);font-size:var(--fs-md)}
 .acts .btn,.decide .btn{flex-direction:column;line-height:1.25;gap:2px}
-.acts .btn small,.decide .btn small{display:block;font-size:var(--fs-xs);font-weight:500;opacity:.7}
+.acts .btn small,.decide .btn small{display:block;font-size:var(--fs-sm);font-weight:500;opacity:.85}
 
 /* ================= 배율 주식: 시세판 + 팔기 버튼 ================= */
 .trade{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:clamp(20px,3vw,40px);align-items:stretch}
@@ -311,8 +311,8 @@ svg.arc text{fill:var(--brass-text);font:600 15px var(--sans);letter-spacing:.06
 .chart{display:block;width:100%;height:auto;overflow:visible}
 .chart .cb{stroke:rgba(243,238,226,.35);stroke-width:1;stroke-dasharray:4 5}
 .chart .cg{stroke:rgba(243,238,226,.08);stroke-width:1}
-.chart .cx{fill:rgba(243,238,226,.6);font:600 12px var(--sans)}
-.chart .cl{fill:rgba(243,238,226,.5);font:600 12px var(--sans)}
+.chart .cx{fill:rgba(243,238,226,.8);font:600 14px var(--sans)}
+.chart .cl{fill:rgba(243,238,226,.75);font:600 14px var(--sans)}
 .chart .ca{fill:rgba(243,238,226,.06)}
 .chart .cp{fill:none;stroke:#f3eee2;stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round}
 .chart .cd.up{fill:var(--ok)}.chart .cd.down{fill:var(--bad)}
@@ -341,7 +341,7 @@ svg.arc text{fill:var(--brass-text);font:600 15px var(--sans);letter-spacing:.06
 .news article{padding:14px 0;border-top:1px solid var(--line)}
 .news small{color:var(--brass-text);font-weight:600;font-size:var(--fs-sm)}
 .news h3{font-size:var(--fs-base);font-weight:700;line-height:1.4;margin:2px 0 4px;letter-spacing:-.02em}
-.news p{margin:0;color:var(--ink-2);font-size:var(--fs-md);line-height:1.6}
+.news p{margin:0;color:var(--ink-2);font-size:var(--fs-callout);line-height:1.6}
 .newsfold{margin:-8px 0 16px}
 .newsfold summary{cursor:pointer;font-weight:600;font-size:var(--fs-md);min-height:44px;display:inline-flex;align-items:center;gap:8px;color:var(--ink-2);list-style:none}
 .newsfold summary::-webkit-details-marker{display:none}
