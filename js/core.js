@@ -229,7 +229,20 @@ window.F = (() => {
     if (v) { p.textContent = (STATION_NAMES[v] || { hall: '명예의 전당', reveal: '결과 발표' }[v] || v) + ' 화면 고정'; if (location.hash.slice(1) !== v) location.hash = '#' + v; }
     $('#openSet') && $('#openSet').classList.toggle('lockhide', !!v);
   }
+  /* 패드 크기에 맞춰 화면 전체 크기 조정
+     11인치 아이패드(가로 1180×820, 세로 820×1180)에서 1배, 13인치(1366×1024)에서는 약 1.24배.
+     레이아웃은 그대로 두고 글자·버튼·칩을 같은 비율로 키워요. 더 작은 화면은 줄이지 않아요.
+     명예의 전당·결과 발표 화면은 원래 화면 크기에 맞춰 그려지므로 제외해요. */
+  function fit() {
+    const w = innerWidth, h = innerHeight;
+    let s = w >= h ? Math.min(w / 1100, h / 820) : Math.min(w / 820, h / 1100);
+    s = Math.max(1, Math.min(1.5, s));
+    if (document.body.classList.contains('hallmode')) s = 1;
+    document.documentElement.style.zoom = s > 1.01 ? s.toFixed(3) : '';
+  }
   function init() {
+    fit();
+    addEventListener('resize', fit);
     $('#pinBtn').onclick = () => askPin();
     $('#pinOk').onclick = submitPin;
     $('#pinIn').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); submitPin(); } });
@@ -248,5 +261,5 @@ window.F = (() => {
     paintPin();
   }
 
-  return { $, esc, won, digits, sign, store, api, rawApi, ping, askPin, getPin, state, isMock, cardInput, scan, msg, fmtTime, BOOTH_NAMES, STATION_NAMES, stationLabel, padNo, playsLeft, numpad, lockView, applyLock, mockParam, cleanId, flow, todo, howto, coins, init, views: {} };
+  return { fit, $, esc, won, digits, sign, store, api, rawApi, ping, askPin, getPin, state, isMock, cardInput, scan, msg, fmtTime, BOOTH_NAMES, STATION_NAMES, stationLabel, padNo, playsLeft, numpad, lockView, applyLock, mockParam, cleanId, flow, todo, howto, coins, init, views: {} };
 })();

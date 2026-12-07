@@ -12,6 +12,7 @@
     const view = VIEWS.includes(v) || SOON[v] ? v : 'entry';
     F.current = view;
     document.body.classList.toggle('hallmode', view === 'hall' || view === 'reveal');
+    F.fit();
     $('#hall').classList.toggle('hide', view !== 'hall');
     $('#reveal').classList.toggle('hide', view !== 'reveal');
     document.querySelectorAll('#nav a').forEach(a => a.toggleAttribute('aria-current', a.dataset.v === view));
