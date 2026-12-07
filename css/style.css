@@ -395,7 +395,6 @@ svg.arc text{fill:var(--brass-text);font:700 17px var(--sans);letter-spacing:.05
 .tmclock{width:100%;padding:14px 24px 12px;margin:0 0 16px;border-radius:18px;background:#151917;box-shadow:inset 0 3px 10px rgba(0,0,0,.65),0 0 0 1px rgba(216,180,95,.35)}
 .tmrow{display:flex;align-items:baseline;justify-content:center;gap:10px}
 .tmd{font:700 clamp(88px,12vw,150px)/1 var(--num);letter-spacing:-.04em;font-variant-numeric:tabular-nums;color:#f6f0e1;white-space:nowrap}
-.tmd i{font-style:normal}
 .tmrow small{font-size:var(--fs-xl);font-weight:600;color:var(--ink-3)}
 .tmcue{margin:8px 0 0;font-size:var(--fs-lg);font-weight:600;color:var(--ink-3);min-height:1.5em}
 .tmcue.go{color:var(--brass-text)}
