@@ -16,7 +16,7 @@ const STAFF_PIN = 'CHANGE_ME';
 const ADMIN_PIN = 'CHANGE_ME_ADMIN';
 const START_AMOUNT = 100000;
 /* 게임별로 한 사람이 참여할 수 있는 횟수 */
-const PLAY_LIMITS = { anchor: 1, stock: 3, blackjack: 3, roulette: 3, invest: 1 };
+const PLAY_LIMITS = { anchor: 1, stock: 3, blackjack: 3, roulette: 3, timer: 3, invest: 1 };
 
 const SHEETS = {
   wallets: ['번호', '닉네임', '잔액', '발급시각', '정산여부', '정산시각', '최종금액'],
@@ -26,7 +26,7 @@ const SHEETS = {
 };
 const INVEST_BUDGET = 1000000, INVEST_STEP = 100000; // 모의투자 가상 투자금과 단위
 const INVEST_MAX = 700000; // 한 상품에 담을 수 있는 최대 금액 (분산투자 규칙)
-const BOOTHS = ['anchor', 'stock', 'blackjack', 'roulette', 'invest'];
+const BOOTHS = ['anchor', 'stock', 'blackjack', 'roulette', 'timer', 'invest'];
 
 /* ---------------- 진입점 ---------------- */
 function doGet(e) {

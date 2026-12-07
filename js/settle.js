@@ -33,7 +33,7 @@
     if (w.settled) { msg(box, 'err', `${w.id}번 ${w.nickname} 님은 이미 정산했어요. 최종 금액 ${won(w.final)}원.`); card.clear(); paintTiers(w.final); return; }
     const tr = tierOf(m), rank = hallData.list.filter(x => x.final >= m).length + 1;
     const pend = r.pending.length ? `<p class="err">끝나지 않은 게임이 있어요: ${r.pending.map(p => esc(F.BOOTH_NAMES[p.booth] || p.booth)).join(', ')}. 그 게임을 먼저 마무리해 주세요.</p>` : '';
-    const notPlayed = ['anchor', 'stock', 'blackjack', 'roulette', 'invest'].filter(b => !r.played.includes(b)).map(b => F.BOOTH_NAMES[b]);
+    const notPlayed = ['anchor', 'stock', 'blackjack', 'roulette', 'timer', 'invest'].filter(b => !r.played.includes(b)).map(b => F.BOOTH_NAMES[b]);
     box.innerHTML = `<div class="result"><p class="lab">${esc(w.nickname)} 님(${esc(w.id)}번)의 최종 금액</p><div class="amt">${won(m)}원</div>
       <dl class="rows"><div><dt>수익률</dt><dd class="${m >= state.start ? 'okc' : 'badc'}">${pctTxt(m)} (${sign(m - state.start)}원)</dd></div><div><dt>예상 순위</dt><dd>${rank}위</dd></div><div><dt>받을 상품</dt><dd>${tr ? esc(tr.name) : '없음'}</dd></div></dl></div>
       ${notPlayed.length ? `<p class="note">아직 안 한 게임: ${esc(notPlayed.join(', '))}. 정산하면 더 이상 참여할 수 없어요.</p>` : ''}

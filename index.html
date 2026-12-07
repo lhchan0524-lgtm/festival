@@ -14,7 +14,7 @@
 <link rel="icon" href="icons/icon-192.png">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.css" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="css/style.css?v=202612072017">
+<link rel="stylesheet" href="css/style.css?v=202612072032">
 </head>
 <body>
 <header class="top">
@@ -28,6 +28,7 @@
     <a href="#stock" data-v="stock">배율 주식</a>
     <a href="#blackjack" data-v="blackjack">블랙잭</a>
     <a href="#roulette" data-v="roulette">룰렛</a>
+    <a href="#timer" data-v="timer">경제사 타이머</a>
     <a href="#invest" data-v="invest">모의투자</a>
     <a href="#settle" data-v="settle">최종 정산</a>
     <a href="#admin" data-v="admin">관리</a>
@@ -107,6 +108,19 @@
         <p class="muted" style="margin:0">이 패드에서 진행한 판</p>
         <div class="sum" id="rlSum"></div>
         <ul class="log" id="rlLog"></ul>
+      </aside>
+    </div>
+  </section>
+
+  <!-- 경제사 타이머 -->
+  <section id="v-timer" class="hide">
+    <div class="grid game">
+      <div class="card table" id="tmBoard"></div>
+      <aside class="card side">
+        <h2>부스 기록</h2>
+        <p class="muted" style="margin:0">이 패드에서 진행한 판</p>
+        <div class="sum" id="tmSum"></div>
+        <ul class="log" id="tmLog"></ul>
       </aside>
     </div>
   </section>
@@ -219,7 +233,7 @@
   <label class="field">PIN<input id="pinIn" type="password" inputmode="numeric" autocomplete="off"></label>
   <label class="field">이 패드 번호 <span class="muted">같은 게임에 패드가 여러 대일 때만 바꾸세요</span><select id="padNo"><option>1</option><option>2</option><option>3</option><option>4</option></select></label>
   <label class="field">이 패드 화면 고정 <span class="muted">고정하면 위쪽 탭이 사라져서 참가자가 다른 화면으로 가지 못해요</span><select id="lockView">
-    <option value="">고정 안 함</option><option value="entry">입구</option><option value="anchor">앵커 게임</option><option value="stock">배율 주식</option><option value="blackjack">블랙잭</option><option value="roulette">룰렛</option><option value="invest">모의투자</option><option value="settle">최종 정산</option><option value="hall">명예의 전당</option><option value="reveal">모의투자 결과 발표</option></select></label>
+    <option value="">고정 안 함</option><option value="entry">입구</option><option value="anchor">앵커 게임</option><option value="stock">배율 주식</option><option value="blackjack">블랙잭</option><option value="roulette">룰렛</option><option value="timer">경제사 타이머</option><option value="invest">모의투자</option><option value="settle">최종 정산</option><option value="hall">명예의 전당</option><option value="reveal">모의투자 결과 발표</option></select></label>
   <p class="muted" style="margin-top:-6px">고정이나 해제를 바꾸려면 PIN을 입력하고 확인을 누르세요.</p>
   <div id="pinMsg"></div>
   <div class="btns"><button type="button" class="btn primary" id="pinOk">확인</button><button type="button" class="btn ghost" id="pinOut">PIN 지우기</button><button type="button" class="btn ghost" id="pinClose">닫기</button></div>
@@ -278,6 +292,19 @@
     <label class="field">숫자 하나에 걸 때 최대(원)<input id="sRlNum" inputmode="numeric"></label>
     <p class="muted" style="margin-top:-6px">숫자 하나는 맞히면 36배라, 크게 걸면 한 사람이 큰돈을 딸 수 있어요. 실제 카지노도 걸 곳마다 한도가 달라요.</p>
   </div>
+  <div id="setTimer">
+    <h2>운영자 설정 · 경제사 타이머</h2>
+    <p class="muted" style="margin-top:0">이 기기에만 저장돼요. 한 사람당 참여 횟수는 구글 시트 코드(Code.gs)의 PLAY_LIMITS에서 정해요.</p>
+    <div class="two">
+      <label class="field">최소 베팅(원)<input id="sTmMin" inputmode="numeric"></label>
+      <label class="field">최대 베팅(원)<input id="sTmMax" inputmode="numeric"></label>
+    </div>
+    <label class="field">숫자를 가리는 시간(목표 몇 초 전부터, 0이면 끝까지 보여 줌)<input id="sTmHide" inputmode="decimal"></label>
+    <p class="muted" style="margin-top:-6px">숫자가 끝까지 보이면 미리 박자를 맞춰 누를 수 있어서 ±0.15초 안에 드는 사람이 많아요. 0으로 바꾸면 배율표를 훨씬 좁게 고쳐 주세요.</p>
+    <label class="field">배율표 (한 줄에 하나: 오차(초), 배율)
+      <textarea id="sTmBands" spellcheck="false" style="min-height:140px"></textarea></label>
+    <p class="muted" style="margin-top:-6px">적힌 오차 이내면 그 배율, 어느 줄에도 안 들면 0배예요. 부스 기록의 평균 오차를 보고 조정하면 돼요.</p>
+  </div>
   <div id="setSettle">
     <h2>운영자 설정 · 최종 정산</h2>
     <p class="muted" style="margin-top:0">입장 금액은 구글 시트 코드(Code.gs)에서 정해요. 상품 기준은 이 기기에만 저장돼요.</p>
@@ -292,21 +319,22 @@
   <p class="muted" id="setMsg" aria-live="polite"></p>
 </form></dialog>
 
-<script src="config.js?v=202612072017"></script>
-<script src="js/anchor-items.js?v=202612072017"></script>
-<script src="js/vendor/jsQR.js?v=202612072017"></script>
-<script src="js/core.js?v=202612072017"></script>
-<script src="js/mock.js?v=202612072017"></script>
-<script src="js/entry.js?v=202612072017"></script>
-<script src="js/anchor.js?v=202612072017"></script>
-<script src="js/stock.js?v=202612072017"></script>
-<script src="js/blackjack.js?v=202612072017"></script>
-<script src="js/roulette.js?v=202612072017"></script>
-<script src="js/invest-scenario.js?v=202612072017"></script>
-<script src="js/invest.js?v=202612072017"></script>
-<script src="js/settle.js?v=202612072017"></script>
-<script src="js/admin.js?v=202612072017"></script>
-<script src="js/phone.js?v=202612072017"></script>
-<script src="js/main.js?v=202612072017"></script>
+<script src="config.js?v=202612072032"></script>
+<script src="js/anchor-items.js?v=202612072032"></script>
+<script src="js/vendor/jsQR.js?v=202612072032"></script>
+<script src="js/core.js?v=202612072032"></script>
+<script src="js/mock.js?v=202612072032"></script>
+<script src="js/entry.js?v=202612072032"></script>
+<script src="js/anchor.js?v=202612072032"></script>
+<script src="js/stock.js?v=202612072032"></script>
+<script src="js/blackjack.js?v=202612072032"></script>
+<script src="js/roulette.js?v=202612072032"></script>
+<script src="js/timer.js?v=202612072032"></script>
+<script src="js/invest-scenario.js?v=202612072032"></script>
+<script src="js/invest.js?v=202612072032"></script>
+<script src="js/settle.js?v=202612072032"></script>
+<script src="js/admin.js?v=202612072032"></script>
+<script src="js/phone.js?v=202612072032"></script>
+<script src="js/main.js?v=202612072032"></script>
 </body>
 </html>
