@@ -62,7 +62,6 @@
         cfg.blind > 0 ? `걸 돈을 정하고 시작을 누르면 스톱워치가 돌아가요. 숫자는 점점 옅어지다가 목표 ${cfg.blind}초 전에 사라져요.` : '걸 돈을 정하고 시작을 누르면 스톱워치가 돌아가요.',
         `${cfg.blind > 0 ? '마지막 ' + cfg.blind + '초는 머릿속으로 세어 ' : ''}목표 시간에 맞춰 멈춤을 눌러요. 차이가 작을수록 많이 돌려받아요.`])}
       ${act ? `<div class="banner" style="margin:0 0 16px"><span>끝나지 않은 게임이 있어요: ${esc(act.id)}번 ${esc(act.nickname)} · ${won(act.total)}원</span><button class="btn" id="tmFix">${act.started ? '결과대로 정산하기' : '건 돈 돌려주기'}</button></div>` : ''}
-      ${F.todo('운영진이 참가 카드의 QR을 찍으면 시작해요.')}
       <div class="cardin" data-card="timer"></div>
       <div id="tmMsg">${note ? `<p class="okbox">${esc(note)}</p>` : ''}</div>
     </div>${payPanel()}</div>`);
@@ -83,7 +82,7 @@
     };
   }
 
-  async function lookup(id) {
+  async function lookup(id, skip) { // skip: '다시 시도'로 같은 참가자가 이어 할 때는 확인 화면 생략
     msg($('#tmMsg'), 'wait', `${id}번 카드를 확인하는 중…`);
     const r = await api('wallet', { id });
     if (!r.ok) { msg($('#tmMsg'), 'err', r.msg); card.clear(); card.focus(); return; }
@@ -92,7 +91,8 @@
     if (r.pending.some(p => p.booth === BOOTH)) { msg($('#tmMsg'), 'err', `${w.id}번 카드로 진행 중인 경제사 타이머가 있어요. 관리 화면에서 확인해 주세요.`); card.clear(); return; }
     if (left <= 0) { msg($('#tmMsg'), 'err', `${w.id}번 ${w.nickname} 님은 경제사 타이머를 ${F.state.limits[BOOTH]}번 모두 했어요. 다른 게임에 참여해 주세요.`); card.clear(); return; }
     if (w.balance < cfg.min) { msg($('#tmMsg'), 'err', `지갑에 ${won(w.balance)}원이 있어요. 최소 ${won(cfg.min)}원은 있어야 참여할 수 있어요.`); card.clear(); return; }
-    W = w; W.left = left; G = { y: null }; pickScreen();
+    W = w; W.left = left; G = { y: null }; if (skip) return pickScreen();
+    F.confirmWho('#tmBoard', { flow: F.flow(STEPS, 0, '참가자 확인'), w, booth: BOOTH, left, onOk: pickScreen, onNo: () => intro() });
   }
 
   /* ---------- 2. 사건 고르기 (목표 시간 먼저 제시) ---------- */
@@ -232,7 +232,7 @@
     store.del('tm_active');
     if (r.ok) $('#tmPay').textContent = `지갑에 넣었어요 · 잔액 ${won(r.balance)}원 · ${Math.max(0, W.left - 1)}번 남음`;
     else { const un = store.get('tm_unsent', []); un.push(req); store.set('tm_unsent', un); $('#tmPay').textContent = `아직 못 넣었어요 (${r.msg}). 위쪽 안내에서 다시 보낼 수 있어요.`; paintBanner(); }
-    F.setAgain('tm', { ok: r.ok, left: W.left - 1, balance: r.balance, min: cfg.min, onRetry: () => { const id = W.id; intro(); lookup(id); }, onNext: () => intro() });
+    F.setAgain('tm', { ok: r.ok, left: W.left - 1, balance: r.balance, min: cfg.min, onRetry: () => { const id = W.id; intro(); lookup(id, true); }, onNext: () => intro() });
   }
 
   /* ---------- 부스 기록 (평균 오차도 보여 줘서 배율표를 조정할 때 참고) ---------- */

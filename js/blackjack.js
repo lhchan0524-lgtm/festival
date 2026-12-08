@@ -103,7 +103,6 @@
         '카드를 한 장 더 받을지, 지금 점수로 멈출지 골라요.',
         '딜러는 16 이하면 반드시 한 장 더 받고, 17 이상이면 멈춰요.'])}
       ${act ? `<div class="banner" style="margin:0 0 16px"><span>끝나지 않은 게임이 있어요: ${esc(act.id)}번 ${esc(act.nickname)} · ${won(act.total)}원</span><button class="btn" id="bjRefund">건 돈 돌려주기</button></div>` : ''}
-      ${F.todo('운영진이 참가 카드의 QR을 찍으면 시작해요.')}
       <div class="cardin" data-card="blackjack"></div>
       <div id="bjMsg">${note ? `<p class="okbox">${esc(note)}</p>` : ''}</div>
     </div>${payPanel}</div>`);
@@ -116,7 +115,7 @@
     };
   }
 
-  async function lookup(id) {
+  async function lookup(id, skip) { // skip: '다시 시도'로 같은 참가자가 이어 할 때는 확인 화면 생략
     msg($('#bjMsg'), 'wait', `${id}번 카드를 확인하는 중…`);
     const r = await api('wallet', { id });
     if (!r.ok) { msg($('#bjMsg'), 'err', r.msg); card.clear(); card.focus(); return; }
@@ -125,7 +124,8 @@
     if (r.pending.some(p => p.booth === BOOTH)) { msg($('#bjMsg'), 'err', `${w.id}번 카드로 진행 중인 블랙잭이 있어요. 관리 화면에서 확인해 주세요.`); card.clear(); return; }
     if (left <= 0) { msg($('#bjMsg'), 'err', `${w.id}번 ${w.nickname} 님은 블랙잭을 ${F.state.limits[BOOTH]}번 모두 했어요. 다른 게임에 참여해 주세요.`); card.clear(); return; }
     if (w.balance < cfg.min) { msg($('#bjMsg'), 'err', `지갑에 ${won(w.balance)}원이 있어요. 최소 ${won(cfg.min)}원은 있어야 참여할 수 있어요.`); card.clear(); return; }
-    W = w; W.left = left; betScreen();
+    W = w; W.left = left; if (skip) return betScreen();
+    F.confirmWho('#bjBoard', { flow: F.flow(STEPS, 0, '참가자 확인'), w, booth: BOOTH, left, onOk: betScreen, onNo: () => intro() });
   }
 
   /* ---------- 2. 베팅 ---------- */
@@ -291,7 +291,7 @@
     store.del('bj_active');
     if (r.ok) $('#bjPay').textContent = `지갑에 넣었어요 · 잔액 ${won(r.balance)}원 · 블랙잭 ${Math.max(0, W.left - 1)}번 남음`;
     else { const un = store.get('bj_unsent', []); un.push(req); store.set('bj_unsent', un); $('#bjPay').textContent = `아직 못 넣었어요 (${r.msg}). 위쪽 안내에서 다시 보낼 수 있어요.`; paintBanner(); }
-    F.setAgain('bj', { ok: r.ok, left: W.left - 1, balance: r.balance, min: cfg.min, onRetry: () => { const id = W.id; intro(); lookup(id); }, onNext: () => intro() });
+    F.setAgain('bj', { ok: r.ok, left: W.left - 1, balance: r.balance, min: cfg.min, onRetry: () => { const id = W.id; intro(); lookup(id, true); }, onNext: () => intro() });
   }
 
   function drawLog() {

@@ -113,7 +113,6 @@
         '15초 동안 배율이 오르내려요. 원할 때 지금 팔기를 누르면 그 순간 배율로 돌려받아요.',
         '끝까지 안 팔면 15초째 배율로 팔려요. 가끔 상장폐지돼서 0배가 되기도 해요.'])}
       ${act ? `<div class="banner" style="margin:0 0 16px"><span>끝나지 않은 거래가 있어요: ${esc(act.id)}번 ${esc(act.nickname)} · ${won(act.total)}원</span><button class="btn" id="skFix">${act.path ? '결과대로 정산하기' : '건 돈 돌려주기'}</button></div>` : ''}
-      ${F.todo('운영진이 참가 카드의 QR을 찍으면 시작해요.')}
       <div class="cardin" data-card="stock"></div>
       <div id="skMsg">${note ? `<p class="okbox">${esc(note)}</p>` : ''}</div>
     </div>${rulePanel()}</div>`);
@@ -131,7 +130,7 @@
     };
   }
 
-  async function lookup(id) {
+  async function lookup(id, skip) { // skip: '다시 시도'로 같은 참가자가 이어 할 때는 확인 화면 생략
     msg($('#skMsg'), 'wait', `${id}번 카드를 확인하는 중…`);
     const r = await api('wallet', { id });
     if (!r.ok) { msg($('#skMsg'), 'err', r.msg); card.clear(); card.focus(); return; }
@@ -140,7 +139,8 @@
     if (r.pending.some(p => p.booth === BOOTH)) { msg($('#skMsg'), 'err', `${w.id}번 카드로 진행 중인 배율 주식이 있어요. 관리 화면에서 확인해 주세요.`); card.clear(); return; }
     if (left <= 0) { msg($('#skMsg'), 'err', `${w.id}번 ${w.nickname} 님은 배율 주식을 ${F.state.limits[BOOTH]}번 모두 했어요. 다른 게임에 참여해 주세요.`); card.clear(); return; }
     if (w.balance < cfg.min) { msg($('#skMsg'), 'err', `지갑에 ${won(w.balance)}원이 있어요. 최소 ${won(cfg.min)}원은 있어야 참여할 수 있어요.`); card.clear(); return; }
-    W = w; W.left = left; betScreen();
+    W = w; W.left = left; if (skip) return betScreen();
+    F.confirmWho('#skBoard', { flow: F.flow(STEPS, 0, '참가자 확인'), w, booth: BOOTH, left, onOk: betScreen, onNo: () => intro() });
   }
 
   /* ---------- 2. 베팅 ---------- */
@@ -286,7 +286,7 @@
     store.del('sk_active');
     if (r.ok) $('#skPayState').textContent = `지갑에 넣었어요 · 잔액 ${won(r.balance)}원 · ${Math.max(0, W.left - 1)}번 남음`;
     else { const un = store.get('sk_unsent', []); un.push(req); store.set('sk_unsent', un); $('#skPayState').textContent = `아직 못 넣었어요 (${r.msg}). 위쪽 안내에서 다시 보낼 수 있어요.`; paintBanner(); }
-    F.setAgain('sk', { ok: r.ok, left: W.left - 1, balance: r.balance, min: cfg.min, onRetry: () => { const id = W.id; intro(); lookup(id); }, onNext: () => intro() });
+    F.setAgain('sk', { ok: r.ok, left: W.left - 1, balance: r.balance, min: cfg.min, onRetry: () => { const id = W.id; intro(); lookup(id, true); }, onNext: () => intro() });
   }
 
   /* ---------- 부스 기록 ---------- */

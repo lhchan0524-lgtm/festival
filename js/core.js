@@ -126,15 +126,32 @@ window.F = (() => {
   const stationOf = key => key + '-' + padNo();
   const STATION_NAMES = { entry: '입구', anchor: '앵커 게임', stock: '배율 주식', blackjack: '블랙잭', roulette: '룰렛', timer: '경제사 타이머', invest: '모의투자', settle: '최종 정산', admin: '관리' };
   const stationLabel = st => { const [k, n] = String(st).split('-'); return (STATION_NAMES[k] || k) + ' ' + (n || '1') + '번 패드'; };
+  /* 게임 화면은 휴대폰 스캐너가 기본: 큰 '휴대폰으로 찍어 주세요' 안내만 보이고,
+     번호 입력·카메라는 '휴대폰 없이 입력하기'를 눌렀을 때만 펼쳐져요(휴대폰이 안 될 때 대비). */
+  const PHONE_FIRST = ['anchor', 'stock', 'blackjack', 'roulette', 'timer', 'invest'];
+  const QR_ICO = '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="13" y="3" width="22" height="42" rx="4"/><path d="M21 39h6"/><rect x="18" y="11" width="5" height="5"/><rect x="25" y="11" width="5" height="5"/><rect x="18" y="18" width="5" height="5"/><path d="M26 19h3v3"/></svg>';
   function cardInput(key, onSubmit, label = '확인') {
     const box = document.querySelector(`[data-card="${key}"]`);
-    box.innerHTML = `<div class="money"><input inputmode="none" autocomplete="off" placeholder="카드 번호" aria-label="참가 카드 번호"></div>
+    const phone = PHONE_FIRST.includes(key);
+    const manualHtml = `<div class="money"><input inputmode="none" autocomplete="off" placeholder="카드 번호" aria-label="참가 카드 번호"></div>
       <button type="button" class="btn ghost" data-kp aria-expanded="false">번호 입력</button><button type="button" class="btn ghost" data-cam>카메라</button><button type="button" class="btn" data-go>${esc(label)}</button>`;
-    const note = document.createElement('p'); note.className = 'muted linknote'; box.after(note);
+    box.classList.toggle('phone', phone);
+    box.innerHTML = phone ? `<div class="scanwait" data-sw>${QR_ICO}<div><b>휴대폰으로 카드 QR을 찍어 주세요</b><span data-st></span></div></div>
+      <button type="button" class="linkbtn" data-manual aria-expanded="false">휴대폰 없이 입력하기</button>
+      <div class="cardin manual hide" data-man>${manualHtml}</div>` : manualHtml;
+    const host = phone ? box.querySelector('[data-man]') : box;
+    const note = document.createElement('p'); note.className = 'muted linknote'; if (!phone) box.after(note);
     const inp = box.querySelector('input');
-    const kp = numpad(inp, { mount: box, maxLen: 20, onEnter: () => go(), enterLabel: label, compact: true });
+    const kp = numpad(inp, { mount: host, maxLen: 20, onEnter: () => go(), enterLabel: label, compact: true });
     kp.classList.add('hide');
+    if (phone) {
+      const mb = box.querySelector('[data-manual]');
+      const openManual = open => { host.classList.toggle('hide', !open); mb.setAttribute('aria-expanded', open); mb.textContent = open ? '직접 입력 닫기' : '휴대폰 없이 입력하기'; if (!open) { kp.classList.add('hide'); kpBtnReset(); } };
+      mb.onclick = () => openManual(host.classList.contains('hide'));
+      if (!matchMedia('(pointer: coarse)').matches) openManual(true); // 노트북 + USB 스캐너용
+    }
     const kpBtn = box.querySelector('[data-kp]');
+    function kpBtnReset() { kpBtn.setAttribute('aria-expanded', false); kpBtn.textContent = '번호 입력'; }
     kpBtn.onclick = () => { const open = kp.classList.toggle('hide') === false; kpBtn.setAttribute('aria-expanded', open); kpBtn.textContent = open ? '키패드 닫기' : '번호 입력'; };
     inp.addEventListener('focus', () => { if (kp.classList.contains('hide') && matchMedia('(pointer: coarse)').matches) kpBtn.click(); });
     const go = () => { const id = cleanId(inp.value); if (id) onSubmit(id); };
@@ -146,14 +163,20 @@ window.F = (() => {
     const timer = setInterval(async () => {
       if (!document.body.contains(inp)) { clearInterval(timer); note.remove(); return; }
       const st = stationOf(key);
-      const visible = inp.offsetParent !== null && F.current === key && document.visibilityState === 'visible' && !document.querySelector('dialog[open]');
-      note.textContent = getPin() && apiUrl ? `휴대폰 스캐너 연결: ${stationLabel(st)} (휴대폰에서 이 패드를 고르고 QR을 찍으면 자동으로 들어와요)` : '';
+      const visible = (phone ? box : inp).offsetParent !== null && F.current === key && document.visibilityState === 'visible' && !document.querySelector('dialog[open]');
+      if (phone) {
+        const ready = !!(getPin() && apiUrl), stEl = box.querySelector('[data-st]');
+        const t = !apiUrl ? '서버 주소가 설정되지 않았어요.' : !getPin() ? '운영자 PIN을 넣어야 휴대폰에서 보낸 번호를 받을 수 있어요.' : `휴대폰 스캐너에서 '${stationLabel(st)}'를 고르고 찍으면 자동으로 들어와요.`;
+        if (stEl && stEl.textContent !== t) stEl.textContent = t;
+        box.querySelector('[data-sw]').classList.toggle('off', !ready);
+      } else note.textContent = getPin() && apiUrl ? `휴대폰 스캐너 연결: ${stationLabel(st)} (휴대폰에서 이 패드를 고르고 QR을 찍으면 자동으로 들어와요)` : '';
       if (!visible || busy || !getPin() || !apiUrl) return;
       busy = true;
       const r = await rawApi('pull', { pin: getPin(), station: st });
       busy = false;
       if (r.ok && r.id && document.body.contains(inp)) { inp.value = r.id; if (navigator.vibrate) navigator.vibrate(40); go(); }
     }, 2000);
+    if (phone) { const st = stationOf(key), stEl = box.querySelector('[data-st]'); const ready = !!(getPin() && apiUrl); stEl.textContent = !apiUrl ? '서버 주소가 설정되지 않았어요.' : !ready ? '운영자 PIN을 넣어야 휴대폰에서 보낸 번호를 받을 수 있어요.' : `휴대폰 스캐너에서 '${stationLabel(st)}'를 고르고 찍으면 자동으로 들어와요.`; box.querySelector('[data-sw]').classList.toggle('off', !ready); }
     return { input: inp, focus: () => { if (!matchMedia('(pointer: coarse)').matches) inp.focus(); }, clear: () => { inp.value = ''; }, set: v => { inp.value = v; } };
   }
 
@@ -243,6 +266,19 @@ window.F = (() => {
     const rest = after ? `${after}번 남음` : '마지막 판';
     return `<span class="plays${after ? '' : ' last'}" role="img" aria-label="${lim}번 중 ${cur}번째 판, ${after ? `이 판 뒤 ${after}번 남음` : '마지막 판'}"><span class="pips" aria-hidden="true">${Array.from({ length: lim }, (_, i) => `<i class="${i < cur - 1 ? 'u' : i === cur - 1 ? 'c' : ''}"></i>`).join('')}</span><span class="pt" aria-hidden="true">${cur}번째 판 · <b>${rest}</b></span></span>`;
   }
+  const josa = (w, a, b) => { const c = String(w).charCodeAt(String(w).length - 1) - 0xAC00; return c >= 0 && c <= 11171 && c % 28 ? a : b; }; // 받침 있으면 a(은), 없으면 b(는)
+  /* 카드(QR·번호)로 찾은 참가자가 맞는지 진행자가 확인하는 화면. 맞으면 onOk, 아니면 onNo */
+  function confirmWho(board, { flow: flowHtml, w, booth, left, onOk, onNo }) {
+    const el = typeof board === 'string' ? $(board) : board, lim = state.limits[booth] || 1;
+    el.innerHTML = `${flowHtml}<div class="pconf">
+      <p class="wholab">이 참가자가 맞나요?</p>
+      <div class="whocard"><span class="whoid">${esc(w.id)}번 카드</span><b class="whonm">${esc(w.nickname)}</b>${w.balance != null ? `<span class="whobal">지갑 <b>${won(w.balance)}원</b></span>` : ''}</div>
+      <div class="whoplays">${lim > 1 ? playsTag(booth, left) : `<span class="muted">${esc(BOOTH_NAMES[booth] || '')}${josa(BOOTH_NAMES[booth] || '', '은', '는')} 한 사람당 한 번만 할 수 있어요.</span>`}</div>
+      <div class="btns"><button class="btn primary" data-ok>맞아요, 시작</button><button class="btn ghost" data-no>아니에요</button></div>
+    </div>`;
+    const ok = el.querySelector('[data-ok]');
+    ok.onclick = () => { ok.disabled = true; onOk(); }; el.querySelector('[data-no]').onclick = onNo; ok.focus();
+  }
   /* 결과 화면 아래 버튼: 남은 횟수와 잔액이 되면 같은 참가자가 카드를 다시 찍지 않고 이어서 하는 "다시 시도" */
   const againBtns = p => `<div class="btns end again"><button class="btn primary hide" id="${p}Retry"></button><button class="btn primary" id="${p}Again" disabled>다음 참가자</button></div>`;
   function setAgain(p, { ok, left, balance, min, onRetry, onNext }) {
@@ -323,5 +359,5 @@ window.F = (() => {
     paintPin();
   }
 
-  return { fit, explainer, strip, againBtns, setAgain, playsTag, betBox, bindBet, $, esc, won, digits, sign, store, api, rawApi, ping, askPin, getPin, state, isMock, cardInput, scan, msg, fmtTime, BOOTH_NAMES, STATION_NAMES, stationLabel, padNo, playsLeft, numpad, lockView, applyLock, mockParam, cleanId, flow, todo, howto, coins, init, views: {} };
+  return { fit, explainer, strip, againBtns, setAgain, playsTag, confirmWho, betBox, bindBet, $, esc, won, digits, sign, store, api, rawApi, ping, askPin, getPin, state, isMock, cardInput, scan, msg, fmtTime, BOOTH_NAMES, STATION_NAMES, stationLabel, padNo, playsLeft, numpad, lockView, applyLock, mockParam, cleanId, flow, todo, howto, coins, init, views: {} };
 })();

@@ -25,14 +25,15 @@
     card = F.cardInput('invest', lookup);
     card.focus();
   }
-  async function lookup(id) {
+  async function lookup(id, skip) { // skip: '다시 시도'로 같은 참가자가 이어 할 때는 확인 화면 생략
     msg($('#ivMsg'), 'wait', `${id}번 카드를 확인하는 중…`);
     const r = await api('investGet', { id });
     if (!r.ok) { msg($('#ivMsg'), 'err', r.msg); card.clear(); card.focus(); return; }
     if (r.revealed) { msg($('#ivMsg'), 'err', '결과가 이미 공개돼서 이제는 투자할 수 없어요.'); card.clear(); return; }
     if (r.vote) { msg($('#ivMsg'), 'err', `${id}번 ${r.nickname} 님은 이미 투자했어요: ${summary(r.vote.alloc)}`); card.clear(); return; }
     predict = null;
-    who = { id, nickname: r.nickname }; alloc = Object.fromEntries(PK.map(k => [k, 0])); allocScreen();
+    who = { id, nickname: r.nickname }; alloc = Object.fromEntries(PK.map(k => [k, 0]));
+    F.confirmWho('#ivBoard', { flow: F.flow(STEPS, 0, '참가자 확인'), w: who, booth: 'invest', left: 1, onOk: allocScreen, onNo: () => intro() });
   }
   const summary = a => PK.filter(k => a[k]).map(k => `${PN[k]} ${won(a[k])}원`).join(', ') || '-';
   const used = () => PK.reduce((s, k) => s + alloc[k], 0);

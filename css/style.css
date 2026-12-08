@@ -129,6 +129,28 @@ select option{background:var(--surface);color:var(--ink)}
 .cardin .btn{flex:none}
 .cardin [data-go]{background:var(--brass);color:var(--brass-ink)}
 .linknote{margin:-4px 0 10px;font-size:var(--fs-sm)}
+/* 휴대폰 스캐너 기다리기 + 참가자 확인 */
+.cardin.phone{display:block}
+.scanwait{display:flex;align-items:center;gap:18px;padding:18px 22px;border-radius:16px;background:rgba(10,14,12,.45);border:2px dashed rgba(216,180,95,.65)}
+.scanwait svg{width:52px;height:52px;flex:none;color:var(--brass-text)}
+.scanwait b{display:block;font-size:var(--fs-xl);font-weight:700;letter-spacing:-.02em}
+.scanwait span{display:block;margin-top:4px;font-size:var(--fs-md);color:var(--ink-3)}
+.scanwait.off{border-color:rgba(255,180,171,.6)}
+.scanwait.off span{color:var(--bad)}
+.linkbtn{display:inline-block;margin:6px 0 0;padding:10px 2px;min-height:44px;border:0;background:none;color:var(--ink-3);font-size:var(--fs-md);font-weight:600;text-decoration:underline;text-underline-offset:4px;cursor:pointer}
+.cardin.manual{margin:4px 0 0}
+.cardin.phone .numpad{margin-top:8px}
+.pconf{max-width:600px;margin:clamp(8px,4vh,56px) auto 0;text-align:center}
+.wholab{margin:0 0 16px;font-size:var(--fs-xl);font-weight:600;color:var(--ink-2)}
+.whocard{display:grid;justify-items:center;gap:6px;padding:26px 28px 24px;border-radius:20px;background:#f6f0e1;color:#1f1a12;box-shadow:0 4px 0 rgba(0,0,0,.3)}
+.whoid{font:700 var(--fs-lg)/1.2 var(--num);color:#6b5c40;letter-spacing:.02em}
+.whonm{font-size:clamp(40px,5.4vw,60px);font-weight:800;line-height:1.1;letter-spacing:-.03em}
+.whobal{margin-top:4px;font-size:var(--fs-lg);color:#4a3f2c}
+.whobal b{font-variant-numeric:tabular-nums}
+.whoplays{margin:16px 0 4px;min-height:40px;display:flex;justify-content:center;align-items:center}
+.whoplays .plays{margin-left:0}
+.pconf .btns{margin-top:16px}
+.pconf .btns .btn{min-height:60px;font-size:var(--fs-lg)}
 
 /* 숫자 키패드 */
 .numpad{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0 0 12px;max-width:440px}

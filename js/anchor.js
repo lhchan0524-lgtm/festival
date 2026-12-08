@@ -67,7 +67,6 @@
         '실제 가격이 그 숫자보다 높은지 낮은지 고르고, 정확히 얼마일지 적어요.',
         `이렇게 ${cfg.rounds}문제를 풀어요. 한 사람당 한 번만 할 수 있어요.`])}
       ${act ? `<div class="banner" style="margin:0 0 16px"><span>끝나지 않은 게임이 있어요: ${esc(act.id)}번 ${esc(act.nickname)} · ${won(act.bet)}원</span><span class="btns"><button class="btn" id="actGo">새 문제로 이어 하기</button><button class="btn" id="actRefund">건 돈 돌려주기</button></span></div>` : ''}
-      ${F.todo('운영진이 참가 카드의 QR을 찍으면 시작해요.')}
       <div class="cardin" data-card="anchor"></div>
       <div id="anMsg">${note ? `<p class="okbox">${esc(note)}</p>` : ''}</div>
     </div>${oddsPanel()}</div>`);
@@ -83,7 +82,7 @@
     }
   }
 
-  async function lookup(id) {
+  async function lookup(id, skip) { // skip: '다시 시도'로 같은 참가자가 이어 할 때는 확인 화면 생략
     msg($('#anMsg'), 'wait', `${id}번 카드를 확인하는 중…`);
     const r = await api('wallet', { id });
     if (!r.ok) { msg($('#anMsg'), 'err', r.msg); card.clear(); card.focus(); return; }
@@ -91,7 +90,8 @@
     if (w.settled) { msg($('#anMsg'), 'err', `${w.id}번 ${w.nickname} 님은 이미 최종 정산을 마쳤어요.`); card.clear(); return; }
     if (F.playsLeft(BOOTH, r.played) <= 0) { msg($('#anMsg'), 'err', `${w.id}번 ${w.nickname} 님은 이미 앵커 게임에 참여했어요. 다른 게임에 참여해 주세요.`); card.clear(); return; }
     if (w.balance < cfg.min) { msg($('#anMsg'), 'err', `지갑에 ${won(w.balance)}원이 있어요. 최소 ${won(cfg.min)}원은 있어야 참여할 수 있어요.`); card.clear(); return; }
-    W = w; betScreen();
+    W = w; if (skip) return betScreen();
+    F.confirmWho('#board', { flow: F.flow(STEPS, 0, '참가자 확인'), w, booth: BOOTH, left: F.playsLeft(BOOTH, r.played), onOk: betScreen, onNo: () => intro() });
   }
 
   /* ---------- 2. 베팅 ---------- */
