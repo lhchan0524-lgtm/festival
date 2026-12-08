@@ -133,7 +133,10 @@ window.F = (() => {
   function cardInput(key, onSubmit, label = '확인') {
     const box = document.querySelector(`[data-card="${key}"]`);
     const phone = PHONE_FIRST.includes(key);
-    const manualHtml = `<div class="money"><input inputmode="none" autocomplete="off" placeholder="카드 번호" aria-label="참가 카드 번호"></div>
+    const inputHtml = `<div class="money"><input inputmode="none" autocomplete="off" placeholder="카드 번호" aria-label="참가 카드 번호"></div>`;
+    /* 게임 화면의 직접 입력은 QR이 안 될 때 쓰는 거라 키패드를 처음부터 펼쳐 둠(확인은 키패드 안에) */
+    const manualHtml = phone ? `${inputHtml}<button type="button" class="btn ghost" data-cam>패드 카메라</button><div data-kpslot hidden></div>`
+      : `${inputHtml}
       <button type="button" class="btn ghost" data-kp aria-expanded="false">번호 입력</button><button type="button" class="btn ghost" data-cam>카메라</button><button type="button" class="btn" data-go>${esc(label)}</button>`;
     box.classList.toggle('phone', phone);
     box.innerHTML = phone ? `<div class="scanwait" data-sw>${QR_ICO}<div><b>휴대폰으로 카드 QR을 찍어 주세요</b><span data-st></span></div></div>
@@ -142,21 +145,25 @@ window.F = (() => {
     const host = phone ? box.querySelector('[data-man]') : box;
     const note = document.createElement('p'); note.className = 'muted linknote'; if (!phone) box.after(note);
     const inp = box.querySelector('input');
-    const kp = numpad(inp, { mount: host, maxLen: 20, onEnter: () => go(), enterLabel: label, compact: true });
-    kp.classList.add('hide');
-    if (phone) {
-      const mb = box.querySelector('[data-manual]');
-      const openManual = open => { host.classList.toggle('hide', !open); mb.setAttribute('aria-expanded', open); mb.textContent = open ? '직접 입력 닫기' : '휴대폰 없이 입력하기'; if (!open) { kp.classList.add('hide'); kpBtnReset(); } };
-      mb.onclick = () => openManual(host.classList.contains('hide'));
-      if (!matchMedia('(pointer: coarse)').matches) openManual(true); // 노트북 + USB 스캐너용
-    }
+    const kp = numpad(inp, { mount: phone ? box.querySelector('[data-kpslot]') : host, maxLen: 20, onEnter: () => go(), enterLabel: label, compact: true });
     const kpBtn = box.querySelector('[data-kp]');
-    function kpBtnReset() { kpBtn.setAttribute('aria-expanded', false); kpBtn.textContent = '번호 입력'; }
-    kpBtn.onclick = () => { const open = kp.classList.toggle('hide') === false; kpBtn.setAttribute('aria-expanded', open); kpBtn.textContent = open ? '키패드 닫기' : '번호 입력'; };
-    inp.addEventListener('focus', () => { if (kp.classList.contains('hide') && matchMedia('(pointer: coarse)').matches) kpBtn.click(); });
+    if (phone) {
+      const mb = box.querySelector('[data-manual]'), sw = box.querySelector('[data-sw]');
+      const openManual = (open, keepWait) => {
+        host.classList.toggle('hide', !open); sw.classList.toggle('hide', open && !keepWait);
+        mb.setAttribute('aria-expanded', open); mb.textContent = open ? '휴대폰 스캔으로 돌아가기' : '휴대폰 없이 입력하기';
+        if (open) { inp.value = ''; setTimeout(() => host.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 30); }
+      };
+      mb.onclick = () => openManual(host.classList.contains('hide'));
+      if (!matchMedia('(pointer: coarse)').matches) openManual(true, true); // 노트북 + USB 스캐너용
+    } else {
+      kp.classList.add('hide');
+      kpBtn.onclick = () => { const open = kp.classList.toggle('hide') === false; kpBtn.setAttribute('aria-expanded', open); kpBtn.textContent = open ? '키패드 닫기' : '번호 입력'; };
+      inp.addEventListener('focus', () => { if (kp.classList.contains('hide') && matchMedia('(pointer: coarse)').matches) kpBtn.click(); });
+    }
     const go = () => { const id = cleanId(inp.value); if (id) onSubmit(id); };
     inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); go(); } });
-    box.querySelector('[data-go]').onclick = go;
+    if (box.querySelector('[data-go]')) box.querySelector('[data-go]').onclick = go;
     box.querySelector('[data-cam]').onclick = () => scan(v => { inp.value = v; go(); });
     /* 휴대폰에서 보낸 카드 번호 받기: 이 입력칸이 화면에 보일 때만 2초마다 확인 */
     let busy = false;
