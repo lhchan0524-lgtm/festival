@@ -139,9 +139,11 @@ window.F = (() => {
       : `${inputHtml}
       <button type="button" class="btn ghost" data-kp aria-expanded="false">번호 입력</button><button type="button" class="btn ghost" data-cam>카메라</button><button type="button" class="btn" data-go>${esc(label)}</button>`;
     box.classList.toggle('phone', phone);
+    const card0 = box.closest('.card'); if (card0) card0.classList.remove('typing'); // 새 카드 화면은 설명 목록부터
+    /* 직접 입력을 열면 휴대폰 안내 자리에 번호 칸과 키패드가 들어가고, 게임 설명 목록은 잠시 접어서 화면이 내려가지 않게 */
     box.innerHTML = phone ? `<div class="scanwait" data-sw>${QR_ICO}<div><b>휴대폰으로 카드 QR을 찍어 주세요</b><span data-st></span></div></div>
-      <button type="button" class="linkbtn" data-manual aria-expanded="false">휴대폰 없이 입력하기</button>
-      <div class="cardin manual hide" data-man>${manualHtml}</div>` : manualHtml;
+      <div class="cardin manual hide" data-man>${manualHtml}</div>
+      <button type="button" class="linkbtn" data-manual aria-expanded="false">휴대폰 없이 입력하기</button>` : manualHtml;
     const host = phone ? box.querySelector('[data-man]') : box;
     const note = document.createElement('p'); note.className = 'muted linknote'; if (!phone) box.after(note);
     const inp = box.querySelector('input');
@@ -151,6 +153,7 @@ window.F = (() => {
       const mb = box.querySelector('[data-manual]'), sw = box.querySelector('[data-sw]');
       const openManual = (open, keepWait) => {
         host.classList.toggle('hide', !open); sw.classList.toggle('hide', open && !keepWait);
+        const card = box.closest('.card'); if (card && !keepWait) card.classList.toggle('typing', open);
         mb.setAttribute('aria-expanded', open); mb.textContent = open ? '휴대폰 스캔으로 돌아가기' : '휴대폰 없이 입력하기';
         if (open) { inp.value = ''; setTimeout(() => host.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 30); }
       };
@@ -277,6 +280,7 @@ window.F = (() => {
   /* 카드(QR·번호)로 찾은 참가자가 맞는지 진행자가 확인하는 화면. 맞으면 onOk, 아니면 onNo */
   function confirmWho(board, { flow: flowHtml, w, booth, left, onOk, onNo }) {
     const el = typeof board === 'string' ? $(board) : board, lim = state.limits[booth] || 1;
+    el.classList.remove('typing');
     el.innerHTML = `${flowHtml}<div class="pconf">
       <p class="wholab">이 참가자가 맞나요?</p>
       <div class="whocard"><span class="whoid">${esc(w.id)}번 카드</span><b class="whonm">${esc(w.nickname)}</b>${w.balance != null ? `<span class="whobal">지갑 <b>${won(w.balance)}원</b></span>` : ''}</div>
