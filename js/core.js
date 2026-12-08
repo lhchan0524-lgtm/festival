@@ -255,6 +255,24 @@ window.F = (() => {
   }
   const strip = items => `<dl class="strip">${items.map(([k, v, c]) => `<div><dt>${esc(k)}</dt><dd${c ? ` class="${c}"` : ''}>${esc(v)}</dd></div>`).join('')}</dl>`;
   const COIN = { 5000: ['c5', '5천'], 10000: ['c10', '1만'], 20000: ['c20', '2만'], 30000: ['c30', '3만'], 50000: ['c50', '5만'], 100000: ['c100', '10만'] };
+  /* 베팅 입력: 왼쪽에 칩(걸 수 없는 금액은 회색으로 막음), 오른쪽에 금액 칸과 늘 펼쳐진 키패드 */
+  const CHIPS = [5000, 10000, 20000, 30000, 50000, 100000];
+  function betBox(id, { min, max, balance }) {
+    const top = Math.floor((balance || 0) / 1000) * 1000;
+    const extra = max >= min && !CHIPS.includes(max) ? max : 0;
+    const chip = v => { const off = v < min || v > max; return `<button type="button" class="chip coin ${COIN[v] ? COIN[v][0] : 'c10'}" data-b="${v}" aria-pressed="false" aria-label="${won(v)}원${off ? ' (걸 수 없어요)' : ''}"${off ? ' disabled' : ''}>${COIN[v] ? COIN[v][1] : won(v)}<small>원</small></button>`; };
+    return `<div class="betbox"><div class="chips coins" role="group" aria-label="칩으로 고르기">${CHIPS.map(chip).join('')}${extra ? `<button type="button" class="chip coin call" data-b="${extra}" aria-pressed="false" aria-label="${extra === top ? '전부' : '최대'} ${won(extra)}원">${extra === top ? '전부' : '최대'}<small>${won(extra)}</small></button>` : ''}</div>
+      <div class="betin"><div class="money"><input id="${id}" inputmode="none" autocomplete="off" placeholder="직접 입력" aria-label="걸 금액"><span>원</span></div></div></div>`;
+  }
+  /* 칩·키패드를 금액 칸과 연결. onSet(금액)은 칩을 누르거나 숫자를 바꿀 때마다 불려요 */
+  function bindBet(id, onSet) {
+    const bv = $('#' + id), box = bv.closest('.betbox'), chips = box.querySelectorAll('.chip');
+    const set = v => { chips.forEach(c => c.setAttribute('aria-pressed', +c.dataset.b === v)); onSet(v); };
+    chips.forEach(c => c.onclick = () => { if (c.disabled) return; bv.value = won(+c.dataset.b); set(+c.dataset.b); });
+    bv.oninput = () => { const d = digits(bv.value); bv.value = d ? won(d) : ''; set(d); };
+    numpad(bv, { money: true, maxLen: 9, compact: true });
+    return bv;
+  }
   const coins = (values, allIn) => `<div class="chips coins">${values.map(v => `<button class="chip coin ${COIN[v] ? COIN[v][0] : 'c10'}" data-b="${v}" aria-pressed="false" aria-label="${won(v)}원">${COIN[v] ? COIN[v][1] : won(v)}<small>원</small></button>`).join('')}${allIn ? `<button class="chip coin call" data-b="${allIn}" aria-pressed="false" aria-label="전부 ${won(allIn)}원">전부<small>${won(allIn)}</small></button>` : ''}</div>`;
   const BOOTH_NAMES = { anchor: '앵커 게임', stock: '배율 주식', blackjack: '블랙잭', roulette: '룰렛', timer: '경제사 타이머', invest: '모의투자', entry: '입구', exit: '정산', admin: '관리자' };
 
@@ -305,5 +323,5 @@ window.F = (() => {
     paintPin();
   }
 
-  return { fit, explainer, strip, againBtns, setAgain, playsTag, $, esc, won, digits, sign, store, api, rawApi, ping, askPin, getPin, state, isMock, cardInput, scan, msg, fmtTime, BOOTH_NAMES, STATION_NAMES, stationLabel, padNo, playsLeft, numpad, lockView, applyLock, mockParam, cleanId, flow, todo, howto, coins, init, views: {} };
+  return { fit, explainer, strip, againBtns, setAgain, playsTag, betBox, bindBet, $, esc, won, digits, sign, store, api, rawApi, ping, askPin, getPin, state, isMock, cardInput, scan, msg, fmtTime, BOOTH_NAMES, STATION_NAMES, stationLabel, padNo, playsLeft, numpad, lockView, applyLock, mockParam, cleanId, flow, todo, howto, coins, init, views: {} };
 })();

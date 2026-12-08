@@ -131,28 +131,21 @@
   /* ---------- 2. 베팅 ---------- */
   function betScreen() {
     const max = Math.floor(Math.min(cfg.max, W.balance) / 1000) * 1000;
-    const presets = [5000, 10000, 20000, 30000, 50000, 100000].filter(v => v >= cfg.min && v <= max);
     let bet = 0;
     render(`<div class="toprow">${F.flow(STEPS, 1)}<span class="meta">${esc(W.nickname)} · ${esc(W.id)}번${F.playsTag(BOOTH, W.left)}</span></div><div class="stage"><div>
       <h2 class="title">얼마를 걸까요?</h2>
       <p class="sub">${esc(W.nickname)} 님(${esc(W.id)}번) 지갑에 <b>${won(W.balance)}원</b>이 있어요.</p>
-      ${F.coins(presets, max > (presets[presets.length - 1] || 0) ? max : 0)}
-      <div class="money"><input id="bjBv" inputmode="numeric" autocomplete="off" placeholder="직접 입력" aria-label="걸 금액"><span>원</span></div>
+      ${F.betBox('bjBv', { min: cfg.min, max, balance: W.balance })}
       <p class="note" id="bjBmsg">${won(cfg.min)}원부터 ${won(max)}원까지, 1,000원 단위로 걸 수 있어요.</p>
       <p class="note">게임 중에 추가 투자나 보험 가입을 하려면 지갑에 돈이 남아 있어야 해요.</p>
       <div id="bjErr"></div>
       <div class="btns"><button class="btn primary" id="bjGo">이 금액으로 카드 받기</button><button class="btn ghost" id="bjCancel">취소</button></div>
     </div>${payPanel}</div>`);
-    const bv = $('#bjBv'), go = $('#bjGo'), chips = document.querySelectorAll('#bjBoard .chip');
+    const go = $('#bjGo');
     const valid = () => bet >= cfg.min && bet <= max && bet % 1000 === 0;
     const set = v => { bet = v; const ok = valid(); if (ok) $('#bjErr').innerHTML = '';
-      $('#bjBmsg').textContent = v && !ok ? `${won(cfg.min)}원부터 ${won(max)}원 사이로, 1,000원 단위로 적어 주세요.` : `${won(cfg.min)}원부터 ${won(max)}원까지, 1,000원 단위로 걸 수 있어요.`;
-      chips.forEach(c => c.setAttribute('aria-pressed', +c.dataset.b === v)) };
-    chips.forEach(c => c.onclick = () => { bv.value = won(+c.dataset.b); set(+c.dataset.b); kp.classList.add('hide') });
-    bv.oninput = () => { const d = digits(bv.value); bv.value = d ? won(d) : ''; set(d) };
-    const kp = F.numpad(bv, { money: true, maxLen: 9, compact: true }); kp.classList.add('hide');
-    bv.addEventListener('focus', () => kp.classList.remove('hide'));
-    bv.addEventListener('click', () => kp.classList.remove('hide'));
+      $('#bjBmsg').textContent = v && !ok ? `${won(cfg.min)}원부터 ${won(max)}원 사이로, 1,000원 단위로 적어 주세요.` : `${won(cfg.min)}원부터 ${won(max)}원까지, 1,000원 단위로 걸 수 있어요.` };
+    const bv = F.bindBet('bjBv', set);
     $('#bjCancel').onclick = () => intro();
     go.onclick = async () => {
       if (!valid()) { msg($('#bjErr'), 'err', bet ? `${won(cfg.min)}원부터 ${won(max)}원 사이로, 1,000원 단위로 적어 주세요.` : '먼저 칩을 고르거나 금액을 적어 주세요.'); return; }

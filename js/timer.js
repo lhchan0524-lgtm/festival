@@ -119,25 +119,19 @@
   function betScreen() {
     const ev = EVENTS.find(x => x.y === G.y);
     const max = Math.floor(Math.min(cfg.max, W.balance) / 1000) * 1000;
-    const presets = [5000, 10000, 20000, 30000, 50000, 100000].filter(v => v >= cfg.min && v <= max);
     let bet = 0;
     render(`<div class="toprow">${F.flow(STEPS, 2)}<span class="meta">${esc(W.nickname)} · ${ev.y} ${esc(ev.name)} · 목표 ${fmt(tcs(ev.y))}초${F.playsTag(BOOTH, W.left)}</span></div><div class="stage"><div>
       <h2 class="title">얼마를 걸까요?</h2>
       <p class="sub">${esc(W.nickname)} 님 지갑에 <b>${won(W.balance)}원</b>이 있어요.</p>
-      ${F.coins(presets, max > (presets[presets.length - 1] || 0) ? max : 0)}
-      <div class="money"><input id="tmBv" inputmode="numeric" autocomplete="off" placeholder="직접 입력" aria-label="걸 금액"><span>원</span></div>
+      ${F.betBox('tmBv', { min: cfg.min, max, balance: W.balance })}
       <p class="note">${won(cfg.min)}원부터 ${won(max)}원까지, 1,000원 단위로 걸 수 있어요.</p>
       <div id="tmErr"></div>
       <div class="btns"><button class="btn primary" id="tmGo">이 금액으로 걸기</button><button class="btn ghost" id="tmBack">다시 고르기</button></div>
     </div>${payPanel()}</div>`);
-    const bv = $('#tmBv'), go = $('#tmGo'), chips = document.querySelectorAll('#tmBoard .chip');
+    const go = $('#tmGo');
     const valid = () => bet >= cfg.min && bet <= max && bet % 1000 === 0;
-    const set = v => { bet = v; if (valid()) $('#tmErr').innerHTML = ''; chips.forEach(c => c.setAttribute('aria-pressed', +c.dataset.b === v)) };
-    chips.forEach(c => c.onclick = () => { bv.value = won(+c.dataset.b); set(+c.dataset.b); kp.classList.add('hide') });
-    bv.oninput = () => { const d = digits(bv.value); bv.value = d ? won(d) : ''; set(d) };
-    const kp = F.numpad(bv, { money: true, maxLen: 9, compact: true }); kp.classList.add('hide');
-    bv.addEventListener('focus', () => kp.classList.remove('hide'));
-    bv.addEventListener('click', () => kp.classList.remove('hide'));
+    const set = v => { bet = v; if (valid()) $('#tmErr').innerHTML = '' };
+    const bv = F.bindBet('tmBv', set);
     $('#tmBack').onclick = pickScreen;
     go.onclick = async () => {
       if (!valid()) { msg($('#tmErr'), 'err', bet ? `${won(cfg.min)}원부터 ${won(max)}원 사이로, 1,000원 단위로 적어 주세요.` : '먼저 칩을 고르거나 금액을 적어 주세요.'); return; }

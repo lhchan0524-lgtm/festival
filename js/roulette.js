@@ -143,13 +143,11 @@
     const b = betOf(G.bet);
     const cap = b.num ? Math.min(cfg.max, cfg.maxNum) : cfg.max;
     const max = Math.floor(Math.min(cap, W.balance) / 1000) * 1000;
-    const presets = [5000, 10000, 20000, 30000, 50000, 100000].filter(v => v >= cfg.min && v <= max);
     let bet = 0;
     render(`<div class="toprow">${F.flow(STEPS, 2)}<span class="meta">${esc(W.nickname)} · ${esc(W.id)}번${F.playsTag(BOOTH, W.left)}</span></div><div class="stage"><div>
       <h2 class="title">얼마를 걸까요?</h2>
       <p class="sub">${esc(W.nickname)} 님 지갑에 <b>${won(W.balance)}원</b>이 있어요.</p>
-      ${F.coins(presets, max > (presets[presets.length - 1] || 0) ? max : 0)}
-      <div class="money"><input id="rlBv" inputmode="numeric" autocomplete="off" placeholder="직접 입력" aria-label="걸 금액"><span>원</span></div>
+      ${F.betBox('rlBv', { min: cfg.min, max, balance: W.balance })}
       <p class="note" id="rlBmsg">${won(cfg.min)}원부터 ${won(max)}원까지, 1,000원 단위로 걸 수 있어요.${b.num ? ` 숫자 하나에는 ${won(Math.min(cfg.max, cfg.maxNum))}원까지예요.` : ''}</p>
       <div id="rlErr"></div>
       <div class="btns"><button class="btn primary" id="rlGo">이 금액으로 걸기</button><button class="btn ghost" id="rlBack">다시 고르기</button></div>
@@ -157,16 +155,11 @@
     <aside class="panel rmine"><h3>고른 곳</h3>
       <div class="rchosen"><span class="rtoken ${b.num ? colorOf(+G.bet.slice(1)) : G.bet === 'red' ? 'red' : G.bet === 'black' ? 'black' : 'out'}">${b.num ? G.bet.slice(1) : ''}</span><b>${esc(b.name)}</b></div>
       <ul class="odds"><li><span>맞힐 확률</span><b>${b.cells}/37 (${pct(b.cells)})</b></li><li><span>맞히면</span><b>${b.x}배</b></li><li><span>맞히면 받는 돈</span><b id="rlWin">-</b></li></ul></aside></div>`);
-    const bv = $('#rlBv'), go = $('#rlGo'), chips = document.querySelectorAll('#rlBoard .chip');
+    const go = $('#rlGo');
     const valid = () => bet >= cfg.min && bet <= max && bet % 1000 === 0;
     const set = v => { bet = v; const ok = valid(); if (ok) $('#rlErr').innerHTML = '';
-      $('#rlWin').textContent = ok ? won(v * b.x) + '원' : '-';
-      chips.forEach(c => c.setAttribute('aria-pressed', +c.dataset.b === v)) };
-    chips.forEach(c => c.onclick = () => { bv.value = won(+c.dataset.b); set(+c.dataset.b); kp.classList.add('hide') });
-    bv.oninput = () => { const d = digits(bv.value); bv.value = d ? won(d) : ''; set(d) };
-    const kp = F.numpad(bv, { money: true, maxLen: 9, compact: true }); kp.classList.add('hide');
-    bv.addEventListener('focus', () => kp.classList.remove('hide'));
-    bv.addEventListener('click', () => kp.classList.remove('hide'));
+      $('#rlWin').textContent = ok ? won(v * b.x) + '원' : '-' };
+    const bv = F.bindBet('rlBv', set);
     $('#rlBack').onclick = pickScreen;
     go.onclick = async () => {
       if (!valid()) { msg($('#rlErr'), 'err', bet ? `${won(cfg.min)}원부터 ${won(max)}원 사이로, 1,000원 단위로 적어 주세요.` : '먼저 칩을 고르거나 금액을 적어 주세요.'); return; }

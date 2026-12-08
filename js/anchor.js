@@ -97,27 +97,20 @@
   /* ---------- 2. 베팅 ---------- */
   function betScreen() {
     const max = Math.min(cfg.max, W.balance);
-    const presets = [5000, 10000, 20000, 30000, 50000, 100000].filter(v => v >= cfg.min && v <= max);
     let bet = 0;
     render(`${F.flow(STEPS, 1)}<div class="stage"><div>
       <h2 class="title">얼마를 걸까요?</h2>
       <p class="sub">${esc(W.nickname)} 님(${esc(W.id)}번) 지갑에 <b>${won(W.balance)}원</b>이 있어요.</p>
-      ${F.coins(presets, max > (presets[presets.length - 1] || 0) ? max : 0)}
-      <div class="money"><input id="bv" inputmode="numeric" autocomplete="off" placeholder="직접 입력" aria-label="걸 금액"><span>원</span></div>
+      ${F.betBox('bv', { min: cfg.min, max, balance: W.balance })}
       <p class="note" id="bmsg">${won(cfg.min)}원부터 ${won(max)}원까지 걸 수 있어요.</p>
       <div id="bErr"></div>
       <div class="btns"><button class="btn primary" id="go">이 금액으로 시작</button><button class="btn ghost" id="cancel">취소</button></div>
     </div>${oddsPanel()}</div>`);
-    const bv = $('#bv'), go = $('#go'), chips = document.querySelectorAll('#board .chip');
+    const go = $('#go');
     const valid = () => bet >= cfg.min && bet <= max;
     const set = v => { bet = v; const ok = valid(); if (ok) $('#bErr').innerHTML = '';
-      $('#bmsg').textContent = v && !ok ? `${won(cfg.min)}원부터 ${won(max)}원 사이로 적어 주세요.` : `${won(cfg.min)}원부터 ${won(max)}원까지 걸 수 있어요.`;
-      chips.forEach(c => c.setAttribute('aria-pressed', +c.dataset.b === v)) };
-    chips.forEach(c => c.onclick = () => { bv.value = won(+c.dataset.b); set(+c.dataset.b); kp.classList.add('hide') });
-    bv.oninput = () => { const d = digits(bv.value); bv.value = d ? won(d) : ''; set(d) };
-    const kp = F.numpad(bv, { money: true, maxLen: 9, compact: true }); kp.classList.add('hide');
-    bv.addEventListener('focus', () => kp.classList.remove('hide'));
-    bv.addEventListener('click', () => kp.classList.remove('hide'));
+      $('#bmsg').textContent = v && !ok ? `${won(cfg.min)}원부터 ${won(max)}원 사이로 적어 주세요.` : `${won(cfg.min)}원부터 ${won(max)}원까지 걸 수 있어요.` };
+    const bv = F.bindBet('bv', set);
     $('#cancel').onclick = () => intro();
     go.onclick = async () => {
       if (!valid()) { msg($('#bErr'), 'err', bet ? `${won(cfg.min)}원부터 ${won(max)}원 사이로 적어 주세요.` : '먼저 칩을 고르거나 금액을 적어 주세요.'); return; }

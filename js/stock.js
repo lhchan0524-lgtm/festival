@@ -146,27 +146,20 @@
   /* ---------- 2. 베팅 ---------- */
   function betScreen() {
     const max = Math.floor(Math.min(cfg.max, W.balance) / 1000) * 1000;
-    const presets = [5000, 10000, 20000, 30000, 50000, 100000].filter(v => v >= cfg.min && v <= max);
     let bet = 0;
     render(`<div class="toprow">${F.flow(STEPS, 1)}<span class="meta">${esc(W.nickname)} · ${esc(W.id)}번${F.playsTag(BOOTH, W.left)}</span></div><div class="stage"><div>
       <h2 class="title">얼마어치 살까요?</h2>
       <p class="sub">${esc(W.nickname)} 님(${esc(W.id)}번) 지갑에 <b>${won(W.balance)}원</b>이 있어요.</p>
-      ${F.coins(presets, max > (presets[presets.length - 1] || 0) ? max : 0)}
-      <div class="money"><input id="skBv" inputmode="numeric" autocomplete="off" placeholder="직접 입력" aria-label="걸 금액"><span>원</span></div>
+      ${F.betBox('skBv', { min: cfg.min, max, balance: W.balance })}
       <p class="note" id="skBmsg">${won(cfg.min)}원부터 ${won(max)}원까지, 1,000원 단위로 걸 수 있어요.</p>
       <div id="skErr"></div>
       <div class="btns"><button class="btn primary" id="skGo">이 금액으로 주식 사기</button><button class="btn ghost" id="skCancel">취소</button></div>
     </div>${rulePanel()}</div>`);
-    const bv = $('#skBv'), go = $('#skGo'), chips = document.querySelectorAll('#skBoard .chip');
+    const go = $('#skGo');
     const valid = () => bet >= cfg.min && bet <= max && bet % 1000 === 0;
     const set = v => { bet = v; const ok = valid(); if (ok) $('#skErr').innerHTML = '';
-      $('#skBmsg').textContent = v && !ok ? `${won(cfg.min)}원부터 ${won(max)}원 사이로, 1,000원 단위로 적어 주세요.` : `${won(cfg.min)}원부터 ${won(max)}원까지, 1,000원 단위로 걸 수 있어요.`;
-      chips.forEach(c => c.setAttribute('aria-pressed', +c.dataset.b === v)) };
-    chips.forEach(c => c.onclick = () => { bv.value = won(+c.dataset.b); set(+c.dataset.b); kp.classList.add('hide') });
-    bv.oninput = () => { const d = digits(bv.value); bv.value = d ? won(d) : ''; set(d) };
-    const kp = F.numpad(bv, { money: true, maxLen: 9, compact: true }); kp.classList.add('hide');
-    bv.addEventListener('focus', () => kp.classList.remove('hide'));
-    bv.addEventListener('click', () => kp.classList.remove('hide'));
+      $('#skBmsg').textContent = v && !ok ? `${won(cfg.min)}원부터 ${won(max)}원 사이로, 1,000원 단위로 적어 주세요.` : `${won(cfg.min)}원부터 ${won(max)}원까지, 1,000원 단위로 걸 수 있어요.` };
+    const bv = F.bindBet('skBv', set);
     $('#skCancel').onclick = () => intro();
     go.onclick = async () => {
       if (!valid()) { msg($('#skErr'), 'err', bet ? `${won(cfg.min)}원부터 ${won(max)}원 사이로, 1,000원 단위로 적어 주세요.` : '먼저 칩을 고르거나 금액을 적어 주세요.'); return; }
