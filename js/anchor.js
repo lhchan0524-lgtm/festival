@@ -184,7 +184,7 @@
     const log = store.get('anc_log_w', []); log.unshift({ id: W.id, n: W.nickname, bet: G.bet, x: mult, pay, err: +avg.toFixed(1), t: Date.now() }); store.set('anc_log_w', log.slice(0, 500));
     drawLog();
     render(`${F.flow(STEPS, 3)}
-    <div class="rgrid">
+    <div class="rgrid wide">
       <div class="rmain">
         <div class="result"><p class="lab">${esc(W.nickname)} 님이 돌려받는 돈</p><div class="amt">${won(pay)}원</div></div>
         ${F.strip([['건 돈', won(G.bet) + '원'], ['평균 오차', avg.toFixed(1) + '%'], ['배율', mult + '배'], ['손익', sign(net) + '원', net >= 0 ? 'okc' : 'badc']])}

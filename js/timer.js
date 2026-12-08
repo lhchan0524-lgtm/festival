@@ -101,7 +101,7 @@
       <h2 class="title">어떤 사건의 연도를 맞힐까요?</h2>
       <p class="sub" style="margin-bottom:12px">먼저 골라야 해요. 고른 사건의 연도가 목표 시간이 되고, 멈춘 뒤에는 바꿀 수 없어요.</p>
       <div class="evs" role="group" aria-label="경제사 사건">${EVENTS.map(ev => `<button type="button" class="ev${G.y === ev.y ? ' on' : ''}" data-y="${ev.y}" aria-pressed="${G.y === ev.y}">
-        <span class="evy">${ev.y}</span><b>${esc(ev.name)}</b><small>${esc(ev.tag)} · 목표 ${fmt(tcs(ev.y))}초</small></button>`).join('')}</div>
+        <span class="evy">${ev.y}</span><b>${esc(ev.name)}</b><small>목표 ${fmt(tcs(ev.y))}초</small></button>`).join('')}</div>
       <div id="tmErr"></div>
       <div class="btns"><button class="btn primary" id="tmNext">다음</button><button class="btn ghost" id="tmCancel">취소</button></div>`);
     const paint = () => {
