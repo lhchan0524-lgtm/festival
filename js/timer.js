@@ -97,7 +97,7 @@
 
   /* ---------- 2. 사건 고르기 (목표 시간 먼저 제시) ---------- */
   function pickScreen() {
-    render(`<div class="toprow">${F.flow(STEPS, 1)}<span class="meta">${esc(W.nickname)} · ${esc(W.id)}번</span></div>
+    render(`<div class="toprow">${F.flow(STEPS, 1)}<span class="meta">${esc(W.nickname)} · ${esc(W.id)}번${F.playsTag(BOOTH, W.left)}</span></div>
       <h2 class="title">어떤 사건의 연도를 맞힐까요?</h2>
       <p class="sub" style="margin-bottom:12px">먼저 골라야 해요. 고른 사건의 연도가 목표 시간이 되고, 멈춘 뒤에는 바꿀 수 없어요.</p>
       <div class="evs" role="group" aria-label="경제사 사건">${EVENTS.map(ev => `<button type="button" class="ev${G.y === ev.y ? ' on' : ''}" data-y="${ev.y}" aria-pressed="${G.y === ev.y}">
@@ -121,9 +121,9 @@
     const max = Math.floor(Math.min(cfg.max, W.balance) / 1000) * 1000;
     const presets = [5000, 10000, 20000, 30000, 50000, 100000].filter(v => v >= cfg.min && v <= max);
     let bet = 0;
-    render(`<div class="toprow">${F.flow(STEPS, 2)}<span class="meta">${esc(W.nickname)} · ${ev.y} ${esc(ev.name)} · 목표 ${fmt(tcs(ev.y))}초</span></div><div class="stage"><div>
+    render(`<div class="toprow">${F.flow(STEPS, 2)}<span class="meta">${esc(W.nickname)} · ${ev.y} ${esc(ev.name)} · 목표 ${fmt(tcs(ev.y))}초${F.playsTag(BOOTH, W.left)}</span></div><div class="stage"><div>
       <h2 class="title">얼마를 걸까요?</h2>
-      <p class="sub">${esc(W.nickname)} 님 지갑에 <b>${won(W.balance)}원</b>이 있어요. 경제사 타이머는 ${W.left}번 더 할 수 있어요.</p>
+      <p class="sub">${esc(W.nickname)} 님 지갑에 <b>${won(W.balance)}원</b>이 있어요.</p>
       ${F.coins(presets, max > (presets[presets.length - 1] || 0) ? max : 0)}
       <div class="money"><input id="tmBv" inputmode="numeric" autocomplete="off" placeholder="직접 입력" aria-label="걸 금액"><span>원</span></div>
       <p class="note">${won(cfg.min)}원부터 ${won(max)}원까지, 1,000원 단위로 걸 수 있어요.</p>
@@ -156,7 +156,7 @@
   const fadeOf = (t, T) => { if (!(T > 0)) return 1; const a = Math.min(2, .3 * T); return 1 - Math.max(0, Math.min(1, (t - a) / (T - a))); };
   function timerScreen() {
     const ev = EVENTS.find(x => x.y === G.y), target = tcs(ev.y), T = cfg.blind > 0 ? Math.max(1, target / 100 - cfg.blind) : 0;
-    render(`<div class="toprow">${F.flow(STEPS, 3)}<span class="meta">${esc(W.nickname)} · ${won(G.amount)}원 걸었어요</span></div>
+    render(`<div class="toprow">${F.flow(STEPS, 3)}<span class="meta">${esc(W.nickname)} · ${won(G.amount)}원 걸었어요${F.playsTag(BOOTH, W.left)}</span></div>
       <div class="tmwrap">
         <p class="tmgoal"><span>${ev.y} ${esc(ev.name)}</span> 목표 <b>${fmt(target)}초</b></p>
         <div class="tmclock" aria-live="off">
@@ -221,7 +221,7 @@
         ? { h: '머릿속 시계는 얼마나 정확할까요?', html: `<p>숫자가 사라진 뒤 목표까지 ${cfg.blind}초는 머릿속으로 세야 해요. 어느 사건을 골라도 이 시간은 같아요. 사람의 시간 감각은 세는 시간이 길수록 더 크게 흔들려서, 10초를 세면 1초 안팎으로 어긋나는 일이 흔해요.</p><p>${err == null ? '이번에는 시간이 지나도 멈추지 않았어요.' : `이번에는 ${err.toFixed(2)}초 ${errCs === 0 ? '어긋났어요. 아주 드문 결과예요.' : early ? '일찍 멈췄어요. 긴장하면 시간이 빨리 가는 것처럼 느껴 일찍 누르는 사람이 많아요.' : '늦게 멈췄어요. 숫자가 옅어지는 동안 박자를 놓치면 그만큼 늦어지기 쉬워요.'}`}</p>` }
         : { h: '왜 0.01초를 맞히기 어려울까요?', html: '<p>사람은 눈으로 보고 손가락을 움직이기까지 보통 0.2초쯤 걸려요(반응 시간). 그래서 숫자를 보고 누르면 늦고, 미리 예측해서 눌러야 해요.</p><p>게다가 패드 화면은 1초에 60번 바뀌어서, 0.01초 단위 숫자 중 일부는 화면에 나타나지도 않아요.</p>' },
       { h: '시장 타이밍', html: '<p>주식을 가장 쌀 때 사서 가장 비쌀 때 파는 걸 시장 타이밍이라고 해요. 정해진 목표가 있는 스톱워치도 이렇게 어려운데, 목표가 언제인지조차 모르는 시장에서는 훨씬 더 어려워요.</p><p>그래서 많은 투자자는 타이밍을 노리기보다 매달 조금씩 나눠 사는 방법(적립식 투자)을 써요.</p>' }];
-    render(`<div class="toprow">${F.flow(STEPS, 4)}<span class="meta">${esc(W.nickname)} · ${esc(W.id)}번</span></div>
+    render(`<div class="toprow">${F.flow(STEPS, 4)}<span class="meta">${esc(W.nickname)} · ${esc(W.id)}번${F.playsTag(BOOTH, W.left)}</span></div>
     <div class="rgrid even">
       <div class="rmain">
         <p class="tmev">${ev.y} ${esc(ev.name)} <span>${esc(ev.tag)}</span></p>

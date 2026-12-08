@@ -148,9 +148,9 @@
     const max = Math.floor(Math.min(cfg.max, W.balance) / 1000) * 1000;
     const presets = [5000, 10000, 20000, 30000, 50000, 100000].filter(v => v >= cfg.min && v <= max);
     let bet = 0;
-    render(`${F.flow(STEPS, 1)}<div class="stage"><div>
+    render(`<div class="toprow">${F.flow(STEPS, 1)}<span class="meta">${esc(W.nickname)} · ${esc(W.id)}번${F.playsTag(BOOTH, W.left)}</span></div><div class="stage"><div>
       <h2 class="title">얼마어치 살까요?</h2>
-      <p class="sub">${esc(W.nickname)} 님(${esc(W.id)}번) 지갑에 <b>${won(W.balance)}원</b>이 있어요. 배율 주식은 ${W.left}번 더 할 수 있어요.</p>
+      <p class="sub">${esc(W.nickname)} 님(${esc(W.id)}번) 지갑에 <b>${won(W.balance)}원</b>이 있어요.</p>
       ${F.coins(presets, max > (presets[presets.length - 1] || 0) ? max : 0)}
       <div class="money"><input id="skBv" inputmode="numeric" autocomplete="off" placeholder="직접 입력" aria-label="걸 금액"><span>원</span></div>
       <p class="note" id="skBmsg">${won(cfg.min)}원부터 ${won(max)}원까지, 1,000원 단위로 걸 수 있어요.</p>
@@ -181,7 +181,7 @@
   }
 
   /* ---------- 3. 거래 ---------- */
-  const head = () => `<div class="toprow">${F.flow(STEPS, 2)}<span class="meta">${esc(W.nickname)} · ${esc(W.id)}번 · ${won(G.bet)}원어치 샀어요</span></div>`;
+  const head = () => `<div class="toprow">${F.flow(STEPS, 2)}<span class="meta">${esc(W.nickname)} · ${esc(W.id)}번 · ${won(G.bet)}원어치 샀어요${F.playsTag(BOOTH, W.left)}</span></div>`;
   function tradeHtml() {
     return `${head()}<div class="trade">
       <div class="ticker" id="skChart">${chart([1], 0)}</div>
@@ -275,7 +275,7 @@
       { h: '처분 효과', html: '<p>오르면 이익을 놓칠까 봐 빨리 팔고, 내리면 본전이 될 때까지 버티고 싶어져요.</p><p>실제 투자자들에게서도 자주 나타나는 습관이에요. 이번에 나는 어땠는지 떠올려 보세요.</p>' },
       { h: '사후 확신 편향', html: `<p>그래프 전체를 보고 나면 "최고점(${mx(peak)})에서 팔았어야지" 싶지만, 그 순간에는 앞으로 어떻게 될지 알 수 없었어요.</p><p>결과를 알고 나서 "그럴 줄 알았어"라고 느끼는 마음이에요.</p>` }];
     if (dead) pages.push({ h: '상장폐지와 분산 투자', html: '<p>회사에 큰 문제가 생기면 주식이 거래소에서 퇴출되고 가치가 거의 0이 될 수 있어요.</p><p>한 종목에 모든 돈을 넣으면 위험한 이유예요. 여러 곳에 나눠 투자하는 것을 분산 투자라고 해요.</p>' });
-    render(`${F.flow(STEPS, 3)}
+    render(`<div class="toprow">${F.flow(STEPS, 3)}<span class="meta">${esc(W.nickname)} · ${esc(W.id)}번${F.playsTag(BOOTH, W.left)}</span></div>
     <div class="rgrid">
       <div class="rmain">
         <div class="result"><p class="lab">${esc(W.nickname)} 님이 돌려받는 돈</p><div class="amt">${won(pay)}원</div></div>

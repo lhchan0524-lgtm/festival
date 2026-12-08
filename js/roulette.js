@@ -118,7 +118,7 @@
 
   /* ---------- 2. 어디에 걸까요? ---------- */
   function pickScreen() {
-    render(`<div class="toprow">${F.flow(STEPS, 1)}<span class="meta">${esc(W.nickname)} · ${esc(W.id)}번</span></div>
+    render(`<div class="toprow">${F.flow(STEPS, 1)}<span class="meta">${esc(W.nickname)} · ${esc(W.id)}번${F.playsTag(BOOTH, W.left)}</span></div>
       <h2 class="title">어디에 걸까요?</h2>
       <p class="sub" style="margin-bottom:14px">테이블에서 칸을 하나 누르세요. 확률이 낮을수록 맞혔을 때 많이 받아요.</p>
       ${histHtml()}
@@ -145,9 +145,9 @@
     const max = Math.floor(Math.min(cap, W.balance) / 1000) * 1000;
     const presets = [5000, 10000, 20000, 30000, 50000, 100000].filter(v => v >= cfg.min && v <= max);
     let bet = 0;
-    render(`<div class="toprow">${F.flow(STEPS, 2)}<span class="meta">${esc(W.nickname)} · ${esc(W.id)}번</span></div><div class="stage"><div>
+    render(`<div class="toprow">${F.flow(STEPS, 2)}<span class="meta">${esc(W.nickname)} · ${esc(W.id)}번${F.playsTag(BOOTH, W.left)}</span></div><div class="stage"><div>
       <h2 class="title">얼마를 걸까요?</h2>
-      <p class="sub">${esc(W.nickname)} 님 지갑에 <b>${won(W.balance)}원</b>이 있어요. 룰렛은 ${W.left}번 더 할 수 있어요.</p>
+      <p class="sub">${esc(W.nickname)} 님 지갑에 <b>${won(W.balance)}원</b>이 있어요.</p>
       ${F.coins(presets, max > (presets[presets.length - 1] || 0) ? max : 0)}
       <div class="money"><input id="rlBv" inputmode="numeric" autocomplete="off" placeholder="직접 입력" aria-label="걸 금액"><span>원</span></div>
       <p class="note" id="rlBmsg">${won(cfg.min)}원부터 ${won(max)}원까지, 1,000원 단위로 걸 수 있어요.${b.num ? ` 숫자 하나에는 ${won(Math.min(cfg.max, cfg.maxNum))}원까지예요.` : ''}</p>
@@ -182,7 +182,7 @@
   /* ---------- 4. 룰렛 돌리기 ---------- */
   function spinScreen() {
     const b = betOf(G.bet);
-    render(`<div class="toprow">${F.flow(STEPS, 3)}<span class="meta">${esc(W.nickname)} · ${esc(b.name)}에 ${won(G.amount)}원 걸었어요</span></div>
+    render(`<div class="toprow">${F.flow(STEPS, 3)}<span class="meta">${esc(W.nickname)} · ${esc(b.name)}에 ${won(G.amount)}원 걸었어요${F.playsTag(BOOTH, W.left)}</span></div>
       <div class="rspin">
         <div class="wheelwrap"><i class="ptr" aria-hidden="true"></i>${wheelSvg()}</div>
         <div class="tside">
@@ -231,7 +231,7 @@
       { h: '하우스 엣지 2.7%', html: '<p>칸은 37개인데, 숫자 하나를 맞혀도 36배만 줘요. 0 칸 하나만큼 카지노가 유리해요.</p><p>그래서 많이 돌릴수록 카지노는 사람들이 건 돈의 약 2.7%를 벌어요. 0과 00이 있는 미국식 룰렛은 약 5.3%예요.</p>' },
       { h: '도박사의 오류', html: `<p>${streak >= 2 ? `방금 ${COLOR_KO[c0]}이 ${streak}번 연속으로 나왔어요. 그래도` : '빨강이 여러 번 연속으로 나와도'} 다음에 반대 색이 나올 확률은 그대로예요(18/37). 룰렛은 앞의 결과를 기억하지 못해요.</p><p>1913년 몬테카를로 카지노에서는 검정이 26번 연속으로 나왔고, "이제는 빨강 차례"라며 돈을 건 사람들이 큰돈을 잃었어요. 카지노가 최근 나온 숫자를 보여 주는 것도 이런 착각을 부추기기 때문이에요.</p>` },
       { h: '작은 확률을 크게 느끼는 마음', html: '<p>1/37처럼 아주 작은 확률은 실제보다 크게 느껴지기 쉬워요. 큰 상금 앞에서 "혹시 나도?" 하게 되는 거예요.</p><p>복권이 잘 팔리는 이유와 같아요. 행동경제학에서는 이것을 <b>확률 가중</b>이라고 해요.</p>' }];
-    render(`<div class="toprow">${F.flow(STEPS, 4)}<span class="meta">${esc(W.nickname)} · ${esc(W.id)}번</span></div>
+    render(`<div class="toprow">${F.flow(STEPS, 4)}<span class="meta">${esc(W.nickname)} · ${esc(W.id)}번${F.playsTag(BOOTH, W.left)}</span></div>
     <div class="rgrid even">
       <div class="rmain">
         <div class="rres"><span class="rball big ${colorOf(n)}">${n}</span><div class="result"><p class="lab">${hit ? '맞혔어요' : '아쉬워요'} · 돌려받는 돈</p><div class="amt">${won(pay)}원</div></div></div>

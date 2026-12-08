@@ -235,6 +235,14 @@ window.F = (() => {
     x.querySelector('[data-xp="1"]').textContent = i === n - 1 ? '처음으로' : '다음';
   }
   /* 결과 요약 한 줄: [['건 돈','30,000원'], ['손익','+5,000원','okc']] */
+  /* 남은 횟수 표시: 칸 그림(지난 판·이번 판·남은 판) + "2번째 판 · 2번 남음". left = 이번 판을 시작하기 전 남은 횟수 */
+  function playsTag(booth, left) {
+    const lim = state.limits[booth] || 1;
+    if (lim <= 1 || left == null) return '';
+    const cur = Math.min(lim, Math.max(1, lim - left + 1)), after = lim - cur;
+    const rest = after ? `${after}번 남음` : '마지막 판';
+    return `<span class="plays${after ? '' : ' last'}" role="img" aria-label="${lim}번 중 ${cur}번째 판, ${after ? `이 판 뒤 ${after}번 남음` : '마지막 판'}"><span class="pips" aria-hidden="true">${Array.from({ length: lim }, (_, i) => `<i class="${i < cur - 1 ? 'u' : i === cur - 1 ? 'c' : ''}"></i>`).join('')}</span><span class="pt" aria-hidden="true">${cur}번째 판 · <b>${rest}</b></span></span>`;
+  }
   /* 결과 화면 아래 버튼: 남은 횟수와 잔액이 되면 같은 참가자가 카드를 다시 찍지 않고 이어서 하는 "다시 시도" */
   const againBtns = p => `<div class="btns end again"><button class="btn primary hide" id="${p}Retry"></button><button class="btn primary" id="${p}Again" disabled>다음 참가자</button></div>`;
   function setAgain(p, { ok, left, balance, min, onRetry, onNext }) {
@@ -297,5 +305,5 @@ window.F = (() => {
     paintPin();
   }
 
-  return { fit, explainer, strip, againBtns, setAgain, $, esc, won, digits, sign, store, api, rawApi, ping, askPin, getPin, state, isMock, cardInput, scan, msg, fmtTime, BOOTH_NAMES, STATION_NAMES, stationLabel, padNo, playsLeft, numpad, lockView, applyLock, mockParam, cleanId, flow, todo, howto, coins, init, views: {} };
+  return { fit, explainer, strip, againBtns, setAgain, playsTag, $, esc, won, digits, sign, store, api, rawApi, ping, askPin, getPin, state, isMock, cardInput, scan, msg, fmtTime, BOOTH_NAMES, STATION_NAMES, stationLabel, padNo, playsLeft, numpad, lockView, applyLock, mockParam, cleanId, flow, todo, howto, coins, init, views: {} };
 })();

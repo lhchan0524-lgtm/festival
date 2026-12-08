@@ -67,7 +67,7 @@
   function table(note, step = 2, mini = false) {
     const hide = !G.reveal;
     if (mini) return `<div class="felt mini">${hands(hide, '')}<p class="fmsg">${note || ''}</p></div>`;
-    return `<div class="toprow">${F.flow(STEPS, step)}<span class="meta">${esc(W.nickname)} · ${esc(W.id)}번 · ${won(G.bet)}원 걸었어요${G.ins ? ` · 보험료 ${won(G.ins)}원` : ''}</span></div>
+    return `<div class="toprow">${F.flow(STEPS, step)}<span class="meta">${esc(W.nickname)} · ${esc(W.id)}번 · ${won(G.bet)}원 걸었어요${G.ins ? ` · 보험료 ${won(G.ins)}원` : ''}${F.playsTag(BOOTH, W.left)}</span></div>
     <div class="felt">
       ${hands(hide, ARC)}
       <p class="fmsg">${note || ''}</p>
@@ -133,9 +133,9 @@
     const max = Math.floor(Math.min(cfg.max, W.balance) / 1000) * 1000;
     const presets = [5000, 10000, 20000, 30000, 50000, 100000].filter(v => v >= cfg.min && v <= max);
     let bet = 0;
-    render(`${F.flow(STEPS, 1)}<div class="stage"><div>
+    render(`<div class="toprow">${F.flow(STEPS, 1)}<span class="meta">${esc(W.nickname)} · ${esc(W.id)}번${F.playsTag(BOOTH, W.left)}</span></div><div class="stage"><div>
       <h2 class="title">얼마를 걸까요?</h2>
-      <p class="sub">${esc(W.nickname)} 님(${esc(W.id)}번) 지갑에 <b>${won(W.balance)}원</b>이 있어요. 블랙잭은 ${W.left}번 더 할 수 있어요.</p>
+      <p class="sub">${esc(W.nickname)} 님(${esc(W.id)}번) 지갑에 <b>${won(W.balance)}원</b>이 있어요.</p>
       ${F.coins(presets, max > (presets[presets.length - 1] || 0) ? max : 0)}
       <div class="money"><input id="bjBv" inputmode="numeric" autocomplete="off" placeholder="직접 입력" aria-label="걸 금액"><span>원</span></div>
       <p class="note" id="bjBmsg">${won(cfg.min)}원부터 ${won(max)}원까지, 1,000원 단위로 걸 수 있어요.</p>
@@ -282,7 +282,7 @@
       { h: '하우스 엣지', html: '<p>블랙잭에서는 내가 먼저 카드를 받아요. 그래서 나와 딜러가 둘 다 21을 넘어도 먼저 넘은 내가 져요.</p><p>이 작은 차이 때문에 기본 전략대로 해도 평균적으로 건 돈의 약 0.5%를 잃고, 감으로 하면 더 많이 잃어요.</p>' },
       { h: '기대값과 대수의 법칙', html: '<p>한 판은 이길 수 있어도, 여러 판을 할수록 결과는 평균(조금씩 손해)에 가까워져요.</p><p>카지노는 아주 많은 판을 하니까 결국 돈을 벌어요. 그래서 카지노는 늘 이기는 쪽이에요.</p>' }];
     if (G.log.some(x => x.kind === 'ins')) pages.push({ h: '보험과 위험 회피', html: '<p>이 게임의 보험은 확률로 따지면 손해예요. 실제 보험도 평균적으로는 받는 돈이 낸 돈보다 적게 설계돼 있어요.</p><p>그래도 사람들은 큰 손실을 피하려고 보험에 들어요. 이것을 <b>위험 회피</b>라고 해요.</p>' });
-    render(`<div class="toprow">${F.flow(STEPS, 3)}<span class="meta">${esc(W.nickname)} · ${esc(W.id)}번</span></div>
+    render(`<div class="toprow">${F.flow(STEPS, 3)}<span class="meta">${esc(W.nickname)} · ${esc(W.id)}번${F.playsTag(BOOTH, W.left)}</span></div>
     <div class="rgrid">
       <div class="rmain">
         ${table(note, 3, true)}
