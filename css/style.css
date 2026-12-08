@@ -194,6 +194,21 @@ select option{background:var(--surface);color:var(--ink)}
 .rows>div{display:flex;justify-content:space-between;align-items:baseline;gap:16px;padding:13px 0;border-bottom:1px solid var(--line);font-size:var(--fs-base)}
 .rows dt{color:var(--ink-3);flex:none}
 .rows dd{margin:0;text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
+/* 모의투자 수익률 예측: 왼쪽 설명·내 투자, 오른쪽 % 칸과 큰 키패드 */
+.predgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,3.4vw,48px);align-items:start}
+@media(max-width:560px){.predgrid{grid-template-columns:minmax(0,1fr)}}
+.predhd{margin:22px 0 6px;font-size:var(--fs-md);font-weight:600;color:var(--brass-text)}
+.predgrid .note{margin:12px 0 16px}
+.predin{padding-top:4px}
+.predin .money{margin-bottom:10px}
+.predin .money input{font-size:40px;padding:14px 18px}
+.predin .money input::placeholder{font:600 40px/1.25 var(--num)}
+.predin .money span{font-size:var(--fs-2xl)}
+.predin .numpad{max-width:none;gap:10px}
+.predin .numpad button{min-height:66px;font-size:var(--fs-2xl)}
+.predin .numpad .fn{font-size:var(--fs-callout)}
+.predin .numpad .ok{font-size:var(--fs-lg)}
+@media(max-height:900px){.predin .numpad button{min-height:60px}}
 .explain{margin-top:32px;border-radius:var(--r-l);padding:22px 24px;background:rgba(0,0,0,.22)}
 .explain h3{font-size:var(--fs-lg);margin-bottom:12px}
 .explain p{max-width:46em;margin:0 0 12px;font-size:var(--fs-md);line-height:1.7;color:var(--ink-2)}

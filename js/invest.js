@@ -95,14 +95,21 @@
   /* 예측 화면: 동점일 때 순위를 가르는 질문 (키패드로 % 입력) */
   function predictScreen() {
     $('#ivBoard').innerHTML = `${F.flow(STEPS, 2)}
-      <h2 class="title">${esc(S.predict)}</h2>
-      <p class="sub">수익률이 같은 사람이 여럿이면, 실제로 가장 많이 오른 상품의 수익률에 더 가깝게 적은 사람이 순위가 높아요.</p>
-      <dl class="rows"><div><dt>내 투자</dt><dd>${esc(summary(alloc))}</dd></div></dl>
-      <div class="money" style="margin-top:20px"><input id="ivPred" inputmode="none" autocomplete="off" placeholder="0" aria-label="예측 수익률"><span>%</span></div>
-      <div id="ivErr"></div>
-      <div class="btns kbonly"><button class="btn primary" id="ivGo2" disabled>이대로 투자하기</button></div>
-      <div class="btns"><button class="btn ghost" id="ivBack">다시 나눠 담기</button></div>
-      <p class="note">투자하고 나면 바꿀 수 없어요.</p>`;
+      <div class="predgrid">
+        <div>
+          <h2 class="title">${esc(S.predict)}</h2>
+          <p class="sub">수익률이 같은 사람이 여럿이면, 실제로 가장 많이 오른 상품의 수익률에 더 가깝게 적은 사람이 순위가 높아요.</p>
+          <p class="predhd">${esc(who.nickname)} 님(${esc(who.id)}번)의 투자</p>
+          <dl class="rows">${PK.filter(k => alloc[k]).map(k => `<div><dt>${esc(PN[k])}</dt><dd>${won(alloc[k])}원</dd></div>`).join('')}</dl>
+          <p class="note">투자하고 나면 바꿀 수 없어요.</p>
+          <div class="btns"><button class="btn ghost" id="ivBack">다시 나눠 담기</button></div>
+        </div>
+        <div class="predin">
+          <div class="money"><input id="ivPred" inputmode="none" autocomplete="off" placeholder="0" aria-label="예측 수익률"><span>%</span></div>
+          <div id="ivErr"></div>
+          <div class="btns kbonly"><button class="btn primary" id="ivGo2" disabled>이대로 투자하기</button></div>
+        </div>
+      </div>`;
     const inp = $('#ivPred');
     if (predict != null) inp.value = predict;
     const ok = () => { const v = inp.value.replace(/[^0-9]/g, ''); return v !== '' && +v <= 1000 ? +v : null; };
