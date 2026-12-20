@@ -201,7 +201,7 @@ window.F = (() => {
 
   /* ---------- QR 스캔 ---------- */
   let stream = null, facing = 'environment', scanCb = null, raf = 0, detector = null, keepOpen = false, lastId = '', lastT = 0;
-  let audio = null, holdUntil = 0, sentCount = 0, resTimer = 0;
+  let audio = null, sentCount = 0, resTimer = 0, resOn = false, lastSeenT = 0, retryId = '';
   /* 짧은 소리: 성공은 '띠딩', 실패는 낮은 '부-'. 아이폰은 무음 모드면 소리가 안 나요(화면 표시는 그대로) */
   function beep(ok) {
     try {
@@ -212,16 +212,46 @@ window.F = (() => {
         o.connect(g).connect(audio.destination); o.start(t0 + at); o.stop(t0 + at + d + .02); });
     } catch (e) { }
   }
-  function showRes(kind, big, small) {
-    const sc = $('#scanDlg .scan'); let r = sc.querySelector('.scanres');
-    if (!r) { r = document.createElement('div'); r.className = 'scanres'; r.setAttribute('aria-live', 'assertive'); r.innerHTML = '<strong></strong><span></span>'; sc.appendChild(r); }
-    sc.classList.remove('s-send', 's-ok', 's-err'); clearTimeout(resTimer);
-    if (!kind) return;
-    sc.classList.add('s-' + kind); r.querySelector('strong').textContent = big; r.querySelector('span').textContent = small;
+  /* 읽힌 순간 휴대폰 화면 전체를 결과 화면으로 덮어요(그동안은 아무것도 안 보냄) → 잠시 뒤 카메라로 돌아옴.
+     kind: 'send'(읽음·보내는 중) / 'ok'(보냄, 초록) / 'err'(실패, 빨강) / null(카메라로) */
+  const ICO = {
+    ok: '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 25l9 9 19-20"/></svg>',
+    err: '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" aria-hidden="true"><path d="M14 14l20 20M34 14L14 34"/></svg>',
+    send: '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" aria-hidden="true"><path d="M24 6a18 18 0 1 1-18 18"/></svg>'
+  };
+  const RES_MS = { ok: 1800, err: 4000 };
+  function showRes(kind, big, small, sub) {
+    const d = $('#scanDlg'); let r = d.querySelector('.scanfull');
+    if (!r) {
+      r = document.createElement('div'); r.className = 'scanfull'; r.hidden = true; r.setAttribute('role', 'status'); r.setAttribute('aria-live', 'assertive');
+      r.innerHTML = '<div class="sfin"><i class="sfic"></i><strong></strong><span class="sfto"></span><small class="sfsub"></small><button type="button" class="btn sfre hide">다시 보내기</button><em class="sfbar"><b></b></em></div>';
+      r.addEventListener('click', e => { if (e.target.closest('.sfre')) return; if (resOn && !r.classList.contains('s-send')) showRes(null); });
+      r.querySelector('.sfre').onclick = () => { const id = retryId; showRes(null); if (id) sendScanned(id); };
+      d.appendChild(r);
+    }
+    clearTimeout(resTimer);
+    if (!kind) { r.hidden = true; resOn = false; return; }
+    resOn = true; r.hidden = false; r.className = 'scanfull s-' + kind;
+    r.querySelector('.sfic').innerHTML = ICO[kind]; r.querySelector('strong').textContent = big;
+    r.querySelector('.sfto').textContent = small; r.querySelector('.sfsub').textContent = sub || '';
+    r.querySelector('.sfre').classList.toggle('hide', kind !== 'err');
+    const bar = r.querySelector('.sfbar b'); bar.style.animation = 'none'; void bar.offsetWidth;
+    if (RES_MS[kind]) { bar.style.animation = `sfbar ${RES_MS[kind]}ms linear forwards`; resTimer = setTimeout(() => showRes(null), RES_MS[kind]); }
   }
-  /* keep: true 이면 카메라를 닫지 않고 계속 찍어요 (휴대폰 스캐너용). cb 가 돌려준 문장을 화면에 보여 줘요. */
+  async function sendScanned(id) {
+    lastId = id; lastSeenT = Date.now(); retryId = '';
+    if (navigator.vibrate) navigator.vibrate(60);
+    showRes('send', id + '번', '읽었어요 · 보내는 중…');
+    const m = await scanCb(id);
+    const ok = m && typeof m === 'object' ? !!m.ok : true, text = m && typeof m === 'object' ? m.text : (m || '');
+    if (ok) sentCount++; else retryId = id;
+    beep(ok); if (navigator.vibrate) navigator.vibrate(ok ? [40, 60, 40] : 300);
+    showRes(ok ? 'ok' : 'err', id + '번', ok ? text : '못 보냈어요', ok ? `지금까지 ${sentCount}장 · 잠시 뒤 카메라로 돌아가요` : text);
+    $('#scanMsg').textContent = ok ? `지금까지 ${sentCount}장 보냈어요. 다음 카드를 비춰 주세요.` : '다시 보내려면 빨간 화면의 "다시 보내기"를 누르세요.';
+  }
+  /* keep: true 이면 카메라를 닫지 않고 계속 찍어요 (휴대폰 스캐너용). cb 가 { ok, text } 를 돌려주면 결과 화면에 보여 줘요. */
   async function scan(cb, opts = {}) {
-    scanCb = cb; keepOpen = !!opts.keep; lastId = ''; lastT = 0; holdUntil = 0; sentCount = 0;
+    scanCb = cb; keepOpen = !!opts.keep; lastId = ''; lastSeenT = 0; sentCount = 0; retryId = '';
     try { if (!audio) { const AC = window.AudioContext || window.webkitAudioContext; if (AC) audio = new AC(); } audio && audio.resume && audio.resume(); } catch (e) { audio = null; } // 버튼을 누른 순간에 소리를 켜 둬야 나중에 울려요
     const d = $('#scanDlg'); d.showModal(); showRes(null);
     $('#scanMsg').textContent = '카드의 QR을 노란 네모 안에 맞춰 주세요.';
@@ -241,7 +271,7 @@ window.F = (() => {
     let busy = false;
     const tick = async () => {
       raf = requestAnimationFrame(tick);
-      if (busy || v.readyState < 2 || Date.now() < holdUntil) return;
+      if (busy || v.readyState < 2) return;
       busy = true;
       try {
         let text = null;
@@ -254,17 +284,10 @@ window.F = (() => {
         }
         const id = text && cleanId(text);
         if (id && keepOpen) {
-          if (!(id === lastId && Date.now() - lastT < 5000)) {
-            lastId = id; lastT = Date.now(); if (navigator.vibrate) navigator.vibrate(60);
-            showRes('send', id + '번', '읽었어요 · 보내는 중…');
-            const m = await scanCb(id);
-            const ok = m && typeof m === 'object' ? !!m.ok : true, text = m && typeof m === 'object' ? m.text : (m || '');
-            showRes(ok ? 'ok' : 'err', id + '번', ok ? text : '못 보냈어요 · ' + text); beep(ok);
-            if (ok) sentCount++; else lastId = ''; // 실패하면 같은 카드를 바로 다시 비춰도 돼요
-            if (navigator.vibrate) navigator.vibrate(ok ? [40, 60, 40] : 300);
-            $('#scanMsg').textContent = ok ? `지금까지 ${sentCount}장 보냈어요. 다음 카드를 비춰 주세요.` : '같은 카드를 다시 비추면 한 번 더 보내요.';
-            holdUntil = Date.now() + 1500; resTimer = setTimeout(() => showRes(null), ok ? 2200 : 3500);
-          }
+          const now = Date.now();
+          /* 같은 카드는 카메라 앞에서 1.5초 이상 치웠다가 다시 비춰야 또 보내요(결과 화면이 떠 있는 동안에도 계속 지켜봄) */
+          if (id === lastId && now - lastSeenT < 1500) lastSeenT = now;
+          else if (!resOn) await sendScanned(id);
         } else if (id) { const f = scanCb; beep(true); closeScan(); if (navigator.vibrate) navigator.vibrate(60); f && f(id); }
       } catch (e) { }
       busy = false;
@@ -272,7 +295,7 @@ window.F = (() => {
     tick();
   }
   function stopCam() { cancelAnimationFrame(raf); if (stream) stream.getTracks().forEach(t => t.stop()); stream = null; }
-  function closeScan() { stopCam(); const d = $('#scanDlg'); if (d.open) d.close(); }
+  function closeScan() { stopCam(); showRes(null); const d = $('#scanDlg'); if (d.open) d.close(); }
 
   /* ---------- 화면 안내 ---------- */
   function msg(el, kind, text) { if (!el.hasAttribute('aria-live')) el.setAttribute('aria-live', 'polite'); el.innerHTML = text ? `<p class="${kind === 'ok' ? 'okbox' : kind === 'err' ? 'err' : 'muted'}">${kind === 'wait' ? '<span class="spinner"></span>' : ''}${esc(text)}</p>` : ''; }
