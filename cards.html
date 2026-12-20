@@ -28,15 +28,21 @@ select{font:500 15px/1.3 var(--sans);color:var(--ink);border:1px solid var(--lin
 .sheet{padding:10mm 0}
 .page{width:210mm;height:297mm;margin:0 auto 10mm;background:#fff;box-shadow:0 10px 30px rgba(20,32,26,.12);display:grid;grid-template-columns:repeat(2,var(--cw));grid-auto-rows:var(--ch);gap:var(--gap);justify-content:center;align-content:center}
 .c{width:var(--cw);height:var(--ch);border-radius:3.2mm;padding:3mm 3.5mm 2.6mm 5.4mm;display:grid;grid-template-columns:var(--qr) 1fr;grid-template-rows:1fr auto;column-gap:3.5mm;background:#fff;position:relative;overflow:hidden;font-family:var(--sans);color:var(--ink)}
-.cut .c{outline:.2mm solid #b8b0a0;outline-offset:0}
+/* 자르는 선: 카드 둘레 점선(네모) + 종이 가장자리 재단 표시. 배경색은 인쇄 설정에 따라 빠질 수 있어 모두 테두리로 그림 */
+.cut .c{border-radius:0}
+.cut .c::after{content:"";position:absolute;inset:0;border:.3mm dashed #6f6a60;pointer-events:none}
+.page{position:relative}
+.mk{position:absolute;width:0;height:0;pointer-events:none}
+.mk.v{border-left:.3mm solid #3a3a3a;height:7mm}
+.mk.h{border-top:.3mm solid #3a3a3a;width:7mm}
 .c::before{content:"";position:absolute;left:1.6mm;top:3mm;bottom:3mm;width:1.2mm;border-radius:1mm;background:var(--emerald);-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .c .qr svg{width:var(--qr);height:var(--qr);display:block}
 .c .qr small{display:block;text-align:center;font-size:6.3pt;line-height:1.3;color:var(--ink2);margin-top:1.6mm}
 .c .t{font-size:9.5pt;font-weight:700;letter-spacing:-.02em;color:var(--ink);line-height:1.1;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .c .n{font:700 27pt/1 var(--num);letter-spacing:-.02em;margin:1.4mm 0 1.8mm;font-variant-numeric:tabular-nums}
 .c .f{font-size:7.5pt;font-weight:600;color:var(--ink2);border-bottom:.25mm solid var(--ink);padding-bottom:.8mm;margin-bottom:1.8mm}
-.c .g{display:flex;gap:1.1mm;flex-wrap:wrap;font-size:6.8pt;font-weight:600}
-.c .g span{border:.2mm solid #cfc6b4;border-radius:1.2mm;padding:.3mm 1.2mm}
+.c .g{display:flex;gap:.9mm;flex-wrap:wrap;font-size:6pt;font-weight:600;line-height:1.25}
+.c .g span{border:.2mm solid #cfc6b4;border-radius:1.2mm;padding:.2mm .9mm}
 .c .r{grid-column:1/-1;font-size:6.2pt;color:var(--ink2);align-self:end;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @media print{
   @page{size:A4;margin:0}
@@ -60,7 +66,7 @@ select{font:500 15px/1.3 var(--sans);color:var(--ink);border:1px solid var(--lin
     <label>카드 제목<input id="title" value="경제 카지노" style="width:220px"></label>
     <label>카드 크기<select id="size"><option value="80x48" selected>80 × 48mm · 사방 약 3mm 여백 (추천, 비뚤어져도 티 덜 남)</option><option value="84x52.4">84 × 52.4mm · 사방 0.8mm 여백</option><option value="85.6x54">85.6 × 54mm · 공카드와 똑같이 (정확히 재단할 때만)</option></select></label>
     <label>배치<select id="gap"><option value="3">카드 사이 3mm 띄우기 (가위·재단기로 자르기)</option><option value="0">붙여서 배치</option></select></label>
-    <label style="flex-direction:row;align-items:center;gap:8px;min-height:48px"><input type="checkbox" id="cut" checked style="width:22px;height:22px">자르는 선 표시</label>
+    <label style="flex-direction:row;align-items:center;gap:8px;min-height:48px"><input type="checkbox" id="cut" checked style="width:22px;height:22px">자르는 선 표시 (카드 둘레 점선 + 종이 가장자리 재단 표시)</label>
     <button id="make" class="ghost">미리 보기</button>
     <button id="print">인쇄</button>
   </div>
@@ -68,9 +74,9 @@ select{font:500 15px/1.3 var(--sans);color:var(--ink);border:1px solid var(--lin
   <p class="muted" id="info"></p>
 </div>
 <div class="sheet" id="sheet"></div>
-<script src="config.js?v=202612072032"></script>
-<script src="js/mock.js?v=202612072032"></script>
-<script src="js/vendor/qrcode.js?v=202612072032"></script>
+<script src="config.js?v=202612201548"></script>
+<script src="js/mock.js?v=202612201548"></script>
+<script src="js/vendor/qrcode.js?v=202612201548"></script>
 <script>
 {
   const $ = s => document.querySelector(s);
@@ -114,9 +120,22 @@ select{font:500 15px/1.3 var(--sans);color:var(--ink);border:1px solid var(--lin
     $('#sheet').classList.toggle('cut', $('#cut').checked);
     const cards = r.list.map(x => `<div class="c"><div class="qr">${qrSvg(base + '#' + x.id + '.' + x.k)}<small>폰 카메라로 찍으면<br>내 잔액이 보여요</small></div>
         <div><div class="t">${esc(title)}</div><div class="n">${esc(x.id)}</div><div class="f">닉네임</div>
-        <div class="g"><span>앵커</span><span>블랙잭</span><span>배율 주식</span><span>모의투자</span></div></div>
+        <div class="g"><span>앵커</span><span>배율 주식</span><span>블랙잭</span><span>룰렛</span><span>경제사 타이머</span><span>모의투자</span></div></div>
         <div class="r">잃어버리면 잔액을 찾기 어려워요 · 출구에서 돌려주세요</div></div>`);
-    const pages = []; for (let i = 0; i < cards.length; i += 10) pages.push(`<div class="page">${cards.slice(i, i + 10).join('')}</div>`);
+    /* 재단 표시: 카드 가장자리 줄마다 종이 바깥 여백에 짧은 선(재단기 칼날을 맞추는 기준) */
+    const G = +$('#gap').value, W = +cw, Hc = +ch;
+    const marks = n => {
+      if (!$('#cut').checked) return '';
+      const rows = Math.ceil(n / 2), cols = Math.min(2, n), gw = 2 * W + G, gh = rows * Hc + (rows - 1) * G; // 줄 칸은 항상 2칸 폭으로 가운데 정렬됨
+      const L = (210 - gw) / 2, T = (297 - gh) / 2, xs = new Set(), ys = new Set();
+      for (let c = 0; c < cols; c++) { xs.add(+(L + c * (W + G)).toFixed(2)); xs.add(+(L + c * (W + G) + W).toFixed(2)); }
+      for (let r = 0; r < rows; r++) { ys.add(+(T + r * (Hc + G)).toFixed(2)); ys.add(+(T + r * (Hc + G) + Hc).toFixed(2)); }
+      let h = '';
+      xs.forEach(x => { h += `<i class="mk v" style="left:${x}mm;top:${(T - 9).toFixed(2)}mm"></i><i class="mk v" style="left:${x}mm;top:${(T + gh + 2).toFixed(2)}mm"></i>`; });
+      ys.forEach(y => { h += `<i class="mk h" style="top:${y}mm;left:${(L - 9).toFixed(2)}mm"></i><i class="mk h" style="top:${y}mm;left:${(L + gw + 2).toFixed(2)}mm"></i>`; });
+      return h;
+    };
+    const pages = []; for (let i = 0; i < cards.length; i += 10) { const part = cards.slice(i, i + 10); pages.push(`<div class="page">${part.join('')}${marks(part.length)}</div>`); }
     $('#sheet').innerHTML = pages.join('');
     const pad = n => n <= 999 ? ('00' + n).slice(-3) : String(n);
     $('#info').textContent = `${pad(from)}번 ~ ${pad(from + count - 1)}번 · ${count}장 · A4 ${Math.ceil(count / 10)}장${from + count - 1 > 999 ? ' · 999번을 넘는 카드는 번호가 4자리가 돼요' : ''}${mock ? ' · 연습 모드 카드(실제 운영에는 쓰지 마세요)' : ''}`;
