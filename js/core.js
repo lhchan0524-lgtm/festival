@@ -158,7 +158,16 @@ window.F = (() => {
         if (open) { inp.value = ''; setTimeout(() => host.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 30); }
       };
       mb.onclick = () => openManual(host.classList.contains('hide'));
-      if (!matchMedia('(pointer: coarse)').matches) openManual(true, true); // 노트북 + USB 스캐너용
+      /* 키보드나 USB 바코드 스캐너로 숫자를 치면 그때 직접 입력을 열어 숫자를 받아요(평소엔 접어 둠) */
+      const onKey = e => {
+        if (!document.body.contains(box)) { document.removeEventListener('keydown', onKey); return; }
+        if (box.offsetParent === null || F.current !== key || document.querySelector('dialog[open]')) return;
+        const t = e.target; if (t && /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)) return;
+        if (!/^[0-9]$/.test(e.key) || e.ctrlKey || e.metaKey || e.altKey) return;
+        e.preventDefault(); if (host.classList.contains('hide')) openManual(true);
+        inp.value += e.key; inp.focus();
+      };
+      document.addEventListener('keydown', onKey);
     } else {
       kp.classList.add('hide');
       kpBtn.onclick = () => { const open = kp.classList.toggle('hide') === false; kpBtn.setAttribute('aria-expanded', open); kpBtn.textContent = open ? '키패드 닫기' : '번호 입력'; };
@@ -192,10 +201,29 @@ window.F = (() => {
 
   /* ---------- QR 스캔 ---------- */
   let stream = null, facing = 'environment', scanCb = null, raf = 0, detector = null, keepOpen = false, lastId = '', lastT = 0;
+  let audio = null, holdUntil = 0, sentCount = 0, resTimer = 0;
+  /* 짧은 소리: 성공은 '띠딩', 실패는 낮은 '부-'. 아이폰은 무음 모드면 소리가 안 나요(화면 표시는 그대로) */
+  function beep(ok) {
+    try {
+      if (!audio) return; audio.resume && audio.resume();
+      const t0 = audio.currentTime, tones = ok ? [[1046, 0, .09], [1568, .1, .12]] : [[196, 0, .32]];
+      tones.forEach(([f, at, d]) => { const o = audio.createOscillator(), g = audio.createGain(); o.type = ok ? 'sine' : 'square'; o.frequency.value = f;
+        g.gain.setValueAtTime(0.0001, t0 + at); g.gain.exponentialRampToValueAtTime(ok ? 0.35 : 0.18, t0 + at + .01); g.gain.exponentialRampToValueAtTime(0.0001, t0 + at + d);
+        o.connect(g).connect(audio.destination); o.start(t0 + at); o.stop(t0 + at + d + .02); });
+    } catch (e) { }
+  }
+  function showRes(kind, big, small) {
+    const sc = $('#scanDlg .scan'); let r = sc.querySelector('.scanres');
+    if (!r) { r = document.createElement('div'); r.className = 'scanres'; r.setAttribute('aria-live', 'assertive'); r.innerHTML = '<strong></strong><span></span>'; sc.appendChild(r); }
+    sc.classList.remove('s-send', 's-ok', 's-err'); clearTimeout(resTimer);
+    if (!kind) return;
+    sc.classList.add('s-' + kind); r.querySelector('strong').textContent = big; r.querySelector('span').textContent = small;
+  }
   /* keep: true 이면 카메라를 닫지 않고 계속 찍어요 (휴대폰 스캐너용). cb 가 돌려준 문장을 화면에 보여 줘요. */
   async function scan(cb, opts = {}) {
-    scanCb = cb; keepOpen = !!opts.keep; lastId = ''; lastT = 0;
-    const d = $('#scanDlg'); d.showModal();
+    scanCb = cb; keepOpen = !!opts.keep; lastId = ''; lastT = 0; holdUntil = 0; sentCount = 0;
+    try { if (!audio) { const AC = window.AudioContext || window.webkitAudioContext; if (AC) audio = new AC(); } audio && audio.resume && audio.resume(); } catch (e) { audio = null; } // 버튼을 누른 순간에 소리를 켜 둬야 나중에 울려요
+    const d = $('#scanDlg'); d.showModal(); showRes(null);
     $('#scanMsg').textContent = '카드의 QR을 노란 네모 안에 맞춰 주세요.';
     await startCam();
   }
@@ -213,7 +241,7 @@ window.F = (() => {
     let busy = false;
     const tick = async () => {
       raf = requestAnimationFrame(tick);
-      if (busy || v.readyState < 2) return;
+      if (busy || v.readyState < 2 || Date.now() < holdUntil) return;
       busy = true;
       try {
         let text = null;
@@ -228,10 +256,16 @@ window.F = (() => {
         if (id && keepOpen) {
           if (!(id === lastId && Date.now() - lastT < 5000)) {
             lastId = id; lastT = Date.now(); if (navigator.vibrate) navigator.vibrate(60);
-            $('#scanMsg').textContent = id + '번 보내는 중…';
-            const m = await scanCb(id); $('#scanMsg').textContent = m || '';
+            showRes('send', id + '번', '읽었어요 · 보내는 중…');
+            const m = await scanCb(id);
+            const ok = m && typeof m === 'object' ? !!m.ok : true, text = m && typeof m === 'object' ? m.text : (m || '');
+            showRes(ok ? 'ok' : 'err', id + '번', ok ? text : '못 보냈어요 · ' + text); beep(ok);
+            if (ok) sentCount++; else lastId = ''; // 실패하면 같은 카드를 바로 다시 비춰도 돼요
+            if (navigator.vibrate) navigator.vibrate(ok ? [40, 60, 40] : 300);
+            $('#scanMsg').textContent = ok ? `지금까지 ${sentCount}장 보냈어요. 다음 카드를 비춰 주세요.` : '같은 카드를 다시 비추면 한 번 더 보내요.';
+            holdUntil = Date.now() + 1500; resTimer = setTimeout(() => showRes(null), ok ? 2200 : 3500);
           }
-        } else if (id) { const f = scanCb; closeScan(); if (navigator.vibrate) navigator.vibrate(60); f && f(id); }
+        } else if (id) { const f = scanCb; beep(true); closeScan(); if (navigator.vibrate) navigator.vibrate(60); f && f(id); }
       } catch (e) { }
       busy = false;
     };

@@ -14,7 +14,7 @@
     const log = store.get('phone_log', []); log.unshift({ id, st, ok: r.ok, t: Date.now() }); store.set('phone_log', log.slice(0, 200)); paintLog();
     const text = r.ok ? `${id}번 → ${stationLabel(st)}로 보냈어요. 다음 카드를 비춰 주세요.` : `보내지 못했어요: ${r.msg}`;
     msg($('#phMsg'), r.ok ? 'ok' : 'err', text);
-    return text;
+    return { ok: r.ok, text: r.ok ? `${stationLabel(st)}로 보냈어요` : (r.msg || '다시 해 주세요') }; // 카메라 화면에 크게 띄울 문장
   }
   F.views.phone = {
     init() {
