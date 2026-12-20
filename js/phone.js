@@ -16,8 +16,18 @@
     msg($('#phMsg'), r.ok ? 'ok' : 'err', text);
     return { ok: r.ok, text: r.ok ? `${stationLabel(st)}로 보냈어요` : (r.msg || '다시 해 주세요') }; // 카메라 화면에 크게 띄울 문장
   }
+  function paintCam() {
+    const f = F.getFacing();
+    document.querySelectorAll('#v-phone [data-cam]').forEach(b => b.setAttribute('aria-checked', b.dataset.cam === f));
+    $('#phCamTip').textContent = f === 'user'
+      ? '휴대폰을 거치대나 필통에 기대 세워서 화면이 참가자 쪽을 보게 두세요. 참가자가 카드 QR을 화면에서 15~25cm 떨어뜨려 비추면 돼요. 읽히면 초록 화면이 떠서 참가자도 바로 알 수 있어요.'
+      : '휴대폰을 들고 카드의 QR을 노란 네모 안에 맞춰 찍어요.';
+  }
   F.views.phone = {
+    paintCam,
     init() {
+      document.querySelectorAll('#v-phone [data-cam]').forEach(b => b.onclick = () => { F.setFacing(b.dataset.cam); paintCam(); });
+      paintCam();
       $('#phBooth').innerHTML = TARGETS.map(k => `<option value="${k}">${esc(STATION_NAMES[k])}</option>`).join('');
       const saved = store.get('phone_target', { booth: 'anchor', pad: '1' });
       $('#phBooth').value = saved.booth; $('#phPad').value = saved.pad;

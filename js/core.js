@@ -200,7 +200,11 @@ window.F = (() => {
   }
 
   /* ---------- QR 스캔 ---------- */
-  let stream = null, facing = 'environment', scanCb = null, raf = 0, detector = null, keepOpen = false, lastId = '', lastT = 0;
+  let stream = null, facing = store.get('cam_facing', 'environment'), scanCb = null, raf = 0, detector = null, keepOpen = false, lastId = '', lastT = 0;
+  /* 카메라 방향: 'environment'(후면, 들고 찍기) / 'user'(전면, 휴대폰을 세워 두고 카드를 화면 쪽으로 비추기). 기기에 기억해 둬요 */
+  const getFacing = () => facing;
+  function setFacing(f) { facing = f === 'user' ? 'user' : 'environment'; store.set('cam_facing', facing); }
+  const camHint = () => facing === 'user' ? '카드 QR을 화면 쪽으로 비춰 주세요. 화면에서 15~25cm쯤 떨어뜨리면 잘 읽혀요.' : '카드의 QR을 노란 네모 안에 맞춰 주세요.';
   let audio = null, sentCount = 0, resTimer = 0, resOn = false, lastSeenT = 0, retryId = '';
   /* 짧은 소리: 성공은 '띠딩', 실패는 낮은 '부-'. 아이폰은 무음 모드면 소리가 안 나요(화면 표시는 그대로) */
   function beep(ok) {
@@ -254,17 +258,18 @@ window.F = (() => {
     scanCb = cb; keepOpen = !!opts.keep; lastId = ''; lastSeenT = 0; sentCount = 0; retryId = '';
     try { if (!audio) { const AC = window.AudioContext || window.webkitAudioContext; if (AC) audio = new AC(); } audio && audio.resume && audio.resume(); } catch (e) { audio = null; } // 버튼을 누른 순간에 소리를 켜 둬야 나중에 울려요
     const d = $('#scanDlg'); d.showModal(); showRes(null);
-    $('#scanMsg').textContent = '카드의 QR을 노란 네모 안에 맞춰 주세요.';
+    $('#scanMsg').textContent = camHint();
     await startCam();
   }
   async function startCam() {
     stopCam();
     try {
-      stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: facing }, audio: false });
+      stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: facing, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
     } catch (e) {
       $('#scanMsg').textContent = '카메라를 열 수 없어요. 브라우저의 카메라 권한을 허용하거나 번호를 직접 입력해 주세요.';
       return;
     }
+    $('#scanDlg .scan').classList.toggle('mirror', facing === 'user'); // 전면 카메라는 거울처럼 보여야 카드를 맞추기 쉬워요(인식은 원래 영상으로)
     const v = $('#scanVid'); v.srcObject = stream; await v.play().catch(() => { });
     if (!detector && 'BarcodeDetector' in window) { try { detector = new BarcodeDetector({ formats: ['qr_code'] }); } catch (e) { detector = null; } }
     const c = document.createElement('canvas'), ctx = c.getContext('2d', { willReadFrequently: true });
@@ -423,9 +428,9 @@ window.F = (() => {
     $('#pinClose').onclick = () => { $('#pinDlg').close(); const w = pinWaiters; pinWaiters = []; w.forEach(f => f(false)); };
     $('#scanClose').onclick = closeScan;
     $('#scanDlg').addEventListener('close', stopCam);
-    $('#scanFlip').onclick = () => { facing = facing === 'environment' ? 'user' : 'environment'; startCam(); };
+    $('#scanFlip').onclick = () => { setFacing(facing === 'environment' ? 'user' : 'environment'); if (!resOn) $('#scanMsg').textContent = camHint(); startCam(); if (F.views.phone && F.views.phone.paintCam) F.views.phone.paintCam(); };
     paintPin();
   }
 
-  return { fit, explainer, strip, againBtns, setAgain, playsTag, confirmWho, betBox, bindBet, $, esc, won, digits, sign, store, api, rawApi, ping, askPin, getPin, state, isMock, cardInput, scan, msg, fmtTime, BOOTH_NAMES, STATION_NAMES, stationLabel, padNo, playsLeft, numpad, lockView, applyLock, mockParam, cleanId, flow, todo, howto, coins, init, views: {} };
+  return { fit, explainer, strip, againBtns, setAgain, playsTag, confirmWho, betBox, bindBet, getFacing, setFacing, $, esc, won, digits, sign, store, api, rawApi, ping, askPin, getPin, state, isMock, cardInput, scan, msg, fmtTime, BOOTH_NAMES, STATION_NAMES, stationLabel, padNo, playsLeft, numpad, lockView, applyLock, mockParam, cleanId, flow, todo, howto, coins, init, views: {} };
 })();
