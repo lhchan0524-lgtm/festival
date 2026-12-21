@@ -433,6 +433,17 @@ window.F = (() => {
     let wl = null;
     const wake = async () => { try { if ('wakeLock' in navigator && !wl && document.visibilityState === 'visible') { wl = await navigator.wakeLock.request('screen'); wl.addEventListener('release', () => { wl = null; }); } } catch (e) { } };
     addEventListener('pointerdown', wake, { passive: true });
+    /* '이 패드 화면 고정'을 켠 패드는 첫 터치 때 브라우저 전체 화면으로(주소창·상단바 숨김).
+       홈 화면에 추가해서 앱처럼 연 경우는 이미 전체 화면이라 건드리지 않아요. */
+    const inApp = () => matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches || navigator.standalone === true;
+    const goFull = () => {
+      if (!lockView() || inApp() || document.fullscreenElement || document.webkitFullscreenElement) return;
+      const el = document.documentElement, f = el.requestFullscreen || el.webkitRequestFullscreen;
+      if (!f) return;
+      try { const r = f.call(el, { navigationUI: 'hide' }); if (r && r.catch) r.catch(() => { }); } catch (e) { }
+    };
+    addEventListener('click', goFull, { passive: true });
+    addEventListener('touchend', goFull, { passive: true });
     document.addEventListener('visibilitychange', wake);
     $('#pinClose').onclick = () => { $('#pinDlg').close(); const w = pinWaiters; pinWaiters = []; w.forEach(f => f(false)); };
     $('#scanClose').onclick = closeScan;
