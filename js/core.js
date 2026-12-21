@@ -432,6 +432,11 @@ window.F = (() => {
     /* 화면 꺼짐 방지: 첫 터치 때 켜고, 다른 앱에 다녀오면 다시 켜요 */
     let wl = null;
     const wake = async () => { try { if ('wakeLock' in navigator && !wl && document.visibilityState === 'visible') { wl = await navigator.wakeLock.request('screen'); wl.addEventListener('release', () => { wl = null; }); } } catch (e) { } };
+    /* 패드에서 두 손가락 확대·축소 막기. 크롬·삼성 인터넷은 viewport 설정과 touch-action(pan-x pan-y)으로 막히고,
+       아이패드 사파리는 그 설정을 무시해서 사파리 전용 gesture 이벤트와 두 손가락 움직임을 직접 막아요.
+       (두 번 탭 확대는 touch-action 으로 막힘. 학생 개인 화면 me.html 은 확대할 수 있게 그대로 둠) */
+    ['gesturestart', 'gesturechange', 'gestureend'].forEach(t => document.addEventListener(t, e => e.preventDefault(), { passive: false }));
+    document.addEventListener('touchmove', e => { if (e.touches.length > 1 || (typeof e.scale === 'number' && e.scale !== 1)) e.preventDefault(); }, { passive: false });
     addEventListener('pointerdown', wake, { passive: true });
     /* '이 패드 화면 고정'을 켠 패드는 첫 터치 때 브라우저 전체 화면으로(주소창·상단바 숨김).
        홈 화면에 추가해서 앱처럼 연 경우는 이미 전체 화면이라 건드리지 않아요. */
