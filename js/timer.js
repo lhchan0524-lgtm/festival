@@ -122,7 +122,6 @@
     let bet = 0;
     render(`<div class="toprow">${F.flow(STEPS, 2)}<span class="meta">${esc(W.nickname)} · ${ev.y} ${esc(ev.name)} · 목표 ${fmt(tcs(ev.y))}초${F.playsTag(BOOTH, W.left)}</span></div><div class="stage"><div>
       <h2 class="title">얼마를 걸까요?</h2>
-      <p class="sub">${esc(W.nickname)} 님 지갑에 <b>${won(W.balance)}원</b>이 있어요.</p>
       ${F.betBox('tmBv', { min: cfg.min, max, balance: W.balance })}
       <p class="note">${won(cfg.min)}원부터 ${won(max)}원까지, 1,000원 단위로 걸 수 있어요.</p>
       <div id="tmErr"></div>

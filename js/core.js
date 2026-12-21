@@ -370,13 +370,22 @@ window.F = (() => {
     const top = Math.floor((balance || 0) / 1000) * 1000;
     const extra = max >= min && !CHIPS.includes(max) ? max : 0;
     const chip = v => { const off = v < min || v > max; return `<button type="button" class="chip coin ${COIN[v] ? COIN[v][0] : 'c10'}" data-b="${v}" aria-pressed="false" aria-label="${won(v)}원${off ? ' (걸 수 없어요)' : ''}"${off ? ' disabled' : ''}>${COIN[v] ? COIN[v][1] : won(v)}<small>원</small></button>`; };
-    return `<div class="betbox"><div class="chips coins" role="group" aria-label="칩으로 고르기">${CHIPS.map(chip).join('')}${extra ? `<button type="button" class="chip coin call" data-b="${extra}" aria-pressed="false" aria-label="${extra === top ? '전부' : '최대'} ${won(extra)}원">${extra === top ? '전부' : '최대'}<small>${won(extra)}</small></button>` : ''}</div>
+    const wallet = `<div class="wallet" data-bal="${balance || 0}"><div class="wnow"><small>지갑에 있는 돈</small><b>${won(balance || 0)}<span>원</span></b></div>
+      <svg class="wsep" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg>
+      <div class="wafter" aria-live="polite"><small>이만큼 걸면 남는 돈</small><b data-after>금액을 골라 주세요</b></div></div>`;
+    return `<div class="betbox">${wallet}<div class="chips coins" role="group" aria-label="칩으로 고르기">${CHIPS.map(chip).join('')}${extra ? `<button type="button" class="chip coin call" data-b="${extra}" aria-pressed="false" aria-label="${extra === top ? '전부' : '최대'} ${won(extra)}원">${extra === top ? '전부' : '최대'}<small>${won(extra)}</small></button>` : ''}</div>
       <div class="betin"><div class="money"><input id="${id}" inputmode="none" autocomplete="off" placeholder="직접 입력" aria-label="걸 금액"><span>원</span></div></div></div>`;
   }
   /* 칩·키패드를 금액 칸과 연결. onSet(금액)은 칩을 누르거나 숫자를 바꿀 때마다 불려요 */
   function bindBet(id, onSet) {
     const bv = $('#' + id), box = bv.closest('.betbox'), chips = box.querySelectorAll('.chip');
-    const set = v => { chips.forEach(c => c.setAttribute('aria-pressed', +c.dataset.b === v)); onSet(v); };
+    const wal = box.querySelector('.wallet'), bal = +(wal && wal.dataset.bal || 0), after = wal && wal.querySelector('[data-after]');
+    const paintAfter = v => {
+      if (!after) return; const w = after.parentNode;
+      w.classList.toggle('bad', v > bal); w.classList.toggle('empty', !v);
+      after.innerHTML = !v ? '금액을 골라 주세요' : v > bal ? '지갑 돈보다 많아요' : `${won(bal - v)}<span>원</span>`;
+    };
+    const set = v => { chips.forEach(c => c.setAttribute('aria-pressed', +c.dataset.b === v)); paintAfter(v); onSet(v); };
     chips.forEach(c => c.onclick = () => { if (c.disabled) return; bv.value = won(+c.dataset.b); set(+c.dataset.b); });
     bv.oninput = () => { const d = digits(bv.value); bv.value = d ? won(d) : ''; set(d); };
     numpad(bv, { money: true, maxLen: 9, compact: true });
