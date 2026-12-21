@@ -113,15 +113,25 @@ function normId_(id) {
   if (!s || s.length > 20) throw new Error('참가 번호가 올바르지 않아요.');
   return s;
 }
+/* 시트가 번호를 숫자로 바꿔 저장했어도(001 → 1) 같은 카드로 읽기. 번호 칸 서식이 '일반 텍스트'가 아니면 생기는 일 */
+function idStr_(v) {
+  let s = String(v == null ? '' : v).trim().replace(/^'/, '');
+  if (/^[0-9]{1,3}$/.test(s)) s = ('00' + s).slice(-3);
+  return s;
+}
+/* 앞으로 새로 쓰는 번호는 글자로 저장되게, 번호 칸을 '일반 텍스트' 서식으로 맞춰 둠(이미 맞으면 그대로) */
+function textCol_(name, col) {
+  try { const sh = sheet_(name); if (sh.getRange(2, col).getNumberFormat() !== '@') sh.getRange(1, col, sh.getMaxRows(), 1).setNumberFormat('@'); } catch (e) { }
+}
 function findWallet_(id) {
   const data = rows_('wallets');
   for (let i = 0; i < data.length; i++) {
-    if (String(data[i][0]) === id) return { row: i + 2, w: walletObj_(data[i]) };
+    if (idStr_(data[i][0]) === id) return { row: i + 2, w: walletObj_(data[i]) };
   }
   return null;
 }
 function walletObj_(r) {
-  return { id: String(r[0]), nickname: String(r[1]), balance: Number(r[2]) || 0, issuedAt: r[3] ? new Date(r[3]).getTime() : null,
+  return { id: idStr_(r[0]), nickname: String(r[1]), balance: Number(r[2]) || 0, issuedAt: r[3] ? new Date(r[3]).getTime() : null,
     settled: r[4] === true || r[4] === 'TRUE', settledAt: r[5] ? new Date(r[5]).getTime() : null, final: r[6] === '' ? null : Number(r[6]) };
 }
 function setBalance_(row, bal) { sheet_('wallets').getRange(row, 3).setValue(bal); }
@@ -129,7 +139,7 @@ function addTx_(id, booth, type, amount, after, memo, playId) {
   sheet_('tx').appendRow([new Date(), id, booth || '', type, amount, after, memo || '', playId || '']);
 }
 function playsOf_(id) {
-  return rows_('plays').map((r, i) => ({ row: i + 2, id: String(r[0]), booth: String(r[1]), status: String(r[2]), bet: Number(r[3]) || 0, pay: r[4] === '' ? null : Number(r[4]), playId: String(r[7]) }))
+  return rows_('plays').map((r, i) => ({ row: i + 2, id: idStr_(r[0]), booth: String(r[1]), status: String(r[2]), bet: Number(r[3]) || 0, pay: r[4] === '' ? null : Number(r[4]), playId: String(r[7]) }))
     .filter(p => p.id === id);
 }
 function err_(code, msg, extra) { return Object.assign({ ok: false, code: code, msg: msg }, extra || {}); }
@@ -166,6 +176,7 @@ function issue_(p) {
   const nick = String(p.nickname || '').trim().slice(0, 12);
   if (!nick) return err_('NO_NICK', '닉네임을 입력해 주세요.');
   if (findWallet_(id)) return err_('EXISTS', id + '번은 이미 발급된 카드예요.');
+  textCol_('wallets', 1); textCol_('plays', 1); textCol_('tx', 2); textCol_('invest', 1);
   sheet_('wallets').appendRow([id, nick, START_AMOUNT, new Date(), false, '', '']);
   addTx_(id, 'entry', '발급', START_AMOUNT, START_AMOUNT, nick);
   return { ok: true, wallet: { id: id, nickname: nick, balance: START_AMOUNT, settled: false } };
@@ -236,7 +247,7 @@ function history_(p) {
   const id = normId_(p.id);
   const f = findWallet_(id);
   if (!f) return err_('NO_WALLET', id + '번 지갑이 없어요.');
-  const tx = rows_('tx').filter(r => String(r[1]) === id).map(r => ({ t: new Date(r[0]).getTime(), booth: r[2], type: r[3], amount: r[4], after: r[5], memo: r[6] }));
+  const tx = rows_('tx').filter(r => idStr_(r[1]) === id).map(r => ({ t: new Date(r[0]).getTime(), booth: r[2], type: r[3], amount: r[4], after: r[5], memo: r[6] }));
   return { ok: true, wallet: f.w, tx: tx, plays: playsOf_(id).map(x => ({ booth: x.booth, status: x.status, bet: x.bet, pay: x.pay })) };
 }
 function adjust_(p) {
@@ -316,7 +327,7 @@ function raise_(p) {
 function investRows_() {
   return rows_('invest').map((r, i) => {
     let a = {}; try { a = JSON.parse(r[2]); } catch (e) { }
-    return { row: i + 2, id: String(r[0]), nickname: String(r[1]), alloc: a, t: r[3] ? new Date(r[3]).getTime() : 0, predict: r[4] === '' || r[4] == null ? null : Number(r[4]) };
+    return { row: i + 2, id: idStr_(r[0]), nickname: String(r[1]), alloc: a, t: r[3] ? new Date(r[3]).getTime() : 0, predict: r[4] === '' || r[4] == null ? null : Number(r[4]) };
   });
 }
 function investState_() {
