@@ -205,6 +205,10 @@ select option{background:var(--surface);color:var(--ink)}
 .odds{list-style:none;margin:0;padding:0}
 .odds li{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:12px 0;border-top:1px solid var(--line);font-size:var(--fs-base);color:var(--ink-2)}
 .odds li b{font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
+/* 줄이 많은 배율표(경제사 타이머 12단계): 줄 간격을 줄여 한 화면에 */
+.odds.dense li{padding:4px 0;font-size:var(--fs-md);line-height:1.35}
+.odds.dense li b{font-size:var(--fs-callout)}
+@media(max-width:1060px) and (min-width:561px){.odds.dense{columns:2;column-gap:32px}.odds.dense li{break-inside:avoid}}
 
 /* ================= 정보·결과 ================= */
 .wal{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;background:var(--fill);border-radius:var(--r-m);padding:14px 16px;margin-bottom:14px}
@@ -617,4 +621,6 @@ body.hallmode .top,body.hallmode main{display:none}
 .mockbar{position:sticky;top:0;z-index:70;display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;padding:calc(8px + var(--safe-t)) max(3vw,16px) 8px;background:#2a2415;color:#f2d68f;font-size:var(--fs-sm);font-weight:600}
 .mockbar a{margin:-12px 0 -12px auto;padding:12px 4px;color:#f2d68f;font-weight:600;text-decoration:underline}
 body.hallmode .mockbar{position:fixed;left:0;right:0}
+.oldbar{background:#7d1f26;color:#fff}
+body.hallmode .oldbar{display:none}
 .mockbar~.bscreen{padding-top:calc(clamp(28px,3.6vw,64px) + 36px)}

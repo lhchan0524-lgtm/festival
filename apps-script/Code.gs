@@ -150,7 +150,9 @@ function money_(v) {
 }
 
 /* ---------------- 공개 요청 ---------------- */
-function ping_() { return { ok: true, start: START_AMOUNT, booths: BOOTHS, limits: PLAY_LIMITS }; }
+/* 사이트가 '배포된 코드가 최신인지' 확인하는 번호. 사이트(js/main.js)의 NEED_VER 와 같이 올려요 */
+const CODE_VERSION = 2; // 2: 시트가 001을 1로 저장해도 같은 카드로 찾음
+function ping_() { return { ok: true, ver: CODE_VERSION, start: START_AMOUNT, booths: BOOTHS, limits: PLAY_LIMITS }; }
 
 function hall_(p) {
   const all = rows_('wallets').map(walletObj_);

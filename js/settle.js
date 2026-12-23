@@ -1,12 +1,11 @@
 /* 최종 정산 + 명예의 전당 */
 (() => {
   const { $, esc, won, sign, store, api, rawApi, msg, state } = F;
-  const DEF_T = `300000, 1등 상품 (큰 간식 세트)
-200000, 2등 상품 (음료 + 과자)
-130000, 3등 상품 (과자)
-1, 참가상 (사탕)
-0, 파산 위로상 (스티커)`;
-  let tiersTxt = store.get('set_tiers_w', DEF_T);
+  const DEF_T = `300000, 1등 상품 (봉지 과자 1개)
+200000, 2등 상품 (오예스 1개)
+130000, 3등 상품 (자유 시간 2개)
+1, 참가상 (하리보 젤리)`;
+  let tiersTxt = store.get('set_tiers_w2', DEF_T); // w2: 상품이 바뀌어서, 패드에 저장해 둔 예전 목록은 쓰지 않아요
   const parseTiers = t => t.split('\n').map(l => l.split(',').map(s => s.trim())).filter(a => a[1] && a[0] !== '' && !isNaN(+a[0])).map(a => ({ min: +a[0], name: a.slice(1).join(', ') })).sort((a, b) => b.min - a.min);
   const tierOf = m => parseTiers(tiersTxt).find(t => m >= t.min);
   const pct = m => (m - state.start) / state.start * 100;
@@ -106,7 +105,7 @@
       fill(def) { $('#sTiers').value = def ? DEF_T : tiersTxt; },
       save() {
         if (!parseTiers($('#sTiers').value).length) return '상품 기준을 한 줄 이상 "금액, 상품명" 형식으로 입력해 주세요.';
-        tiersTxt = $('#sTiers').value; store.set('set_tiers_w', tiersTxt); paintTiers(); return '저장했어요.';
+        tiersTxt = $('#sTiers').value; store.set('set_tiers_w2', tiersTxt); paintTiers(); return '저장했어요.';
       }
     }
   };

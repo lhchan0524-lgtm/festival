@@ -53,5 +53,13 @@
   }
   addEventListener('hashchange', route);
   F.applyLock();
-  F.ping().then(route);
+  /* 구글 시트 코드가 예전 버전으로 배포돼 있으면 맨 위에 알려 줘요 (붙여 넣기만 하고 '새 버전' 배포를 안 한 경우 포함) */
+  const NEED_VER = 2;
+  function checkServer(r) {
+    if (F.isMock || !r || !r.ok || (r.ver || 1) >= NEED_VER) return;
+    const bar = document.createElement('div'); bar.className = 'mockbar oldbar'; bar.setAttribute('role', 'alert');
+    bar.innerHTML = '<b>구글 시트 코드가 예전 버전이에요</b><span>001~099번 카드를 못 찾을 수 있어요. Code.gs를 새로 붙여 넣고, 배포 관리에서 "새 버전"으로 배포해 주세요.</span>';
+    document.body.prepend(bar);
+  }
+  F.ping().then(r => { checkServer(r); route(); });
 })();

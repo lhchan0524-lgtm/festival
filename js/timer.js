@@ -4,8 +4,9 @@
 (() => {
   const { $, esc, won, digits, sign, store, api, msg } = F;
   const BOOTH = 'timer';
-  const DEF = { min: 5000, max: 50000, blind: 10, bands: '0.05, 5\n0.15, 3\n0.4, 2\n0.8, 1\n1.5, 0.5' };
+  const DEF = { min: 5000, max: 50000, blind: 10, bands: '0.05, 5\n0.1, 4\n0.15, 3\n0.2, 2.5\n0.3, 2\n0.4, 1.6\n0.5, 1.3\n0.65, 1\n0.8, 0.8\n1, 0.6\n1.25, 0.4\n1.5, 0.2' };
   let cfg = Object.assign({}, DEF, store.get('tm_cfg', {})); delete cfg.hide; delete cfg.fade;
+  if (cfg.v !== 2) cfg.bands = DEF.bands; // v2: 12단계 배율표. 예전에 패드에 저장된 5단계 표는 새 표로 바꿔요
   const STEPS = ['카드 확인', '사건 고르기', '걸 돈', '타이머', '결과'];
   const LIMIT_S = 30; // 30초가 지나도 안 멈추면 시간 초과
   const EVENTS = [
@@ -36,7 +37,7 @@
   const render = h => { cancelAnimationFrame(raf); $('#tmBoard').innerHTML = h };
 
   const payPanel = (hl) => `<aside class="panel"><h3>오차별 배율</h3><p>멈춘 시간과 목표 시간의 차이에 따라 건 돈의 몇 배를 돌려받아요.</p>
-<ul class="odds">${parseBands(cfg.bands).map(b => `<li${hl != null && hl === b.e ? ' class="me"' : ''}><span>${bandLabel(b.e)}</span><b>${b.x}배</b></li>`).join('')}<li${hl === -1 ? ' class="me"' : ''}><span>그보다 크면</span><b>0배</b></li></ul></aside>`;
+<ul class="odds dense">${parseBands(cfg.bands).map(b => `<li${hl != null && hl === b.e ? ' class="me"' : ''}><span>${bandLabel(b.e)}</span><b>${b.x}배</b></li>`).join('')}<li${hl === -1 ? ' class="me"' : ''}><span>그보다 크면</span><b>0배</b></li></ul></aside>`;
 
   /* ---------- 미지급 복구 ---------- */
   function paintBanner() {
@@ -257,7 +258,7 @@
         const bands = $('#sTmBands').value.trim();
         if (!mn || mx < mn) return '최대 베팅이 최소 베팅보다 커야 해요.';
         if (!parseBands(bands).length) return '배율표를 한 줄에 하나씩 "오차(초), 배율" 모양으로 적어 주세요. 예: 0.05, 2';
-        cfg = { min: mn, max: mx, blind, bands }; store.set('tm_cfg', cfg); if (!G) intro();
+        cfg = { v: 2, min: mn, max: mx, blind, bands }; store.set('tm_cfg', cfg); if (!G) intro();
         return '저장했어요. 다음 참가자부터 적용돼요.';
       }
     },

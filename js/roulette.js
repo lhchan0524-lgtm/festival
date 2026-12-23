@@ -1,11 +1,15 @@
 /* 룰렛 (유럽식, 0 하나): 카드 확인 → 어디에 걸지(실제 룰렛 테이블) → 얼마 걸지 → 룰렛 돌리기 → 결과
    걸 수 있는 곳: 빨강·검정·홀수·짝수(2배), 1~12·13~24·25~36(3배), 숫자 하나(36배). 한 판에 한 곳만.
-   어디에 걸어도 기대값은 36/37 ≈ 0.973 (하우스 엣지 약 2.7%). 위험의 크기만 달라요. */
+   빨강·검정·홀짝·구역은 37칸에서 고르게 뽑아 기대값이 36/37 ≈ 0.973 (하우스 엣지 약 2.7%)이에요.
+   숫자 하나는 운영자 요청으로 '고른 숫자는 나오지 않게' 해 두었어요(나머지 36칸에서 고르게 뽑음).
+   그래서 숫자 하나의 맞힐 확률(1/37)이나 평균은 화면 어디에도 적지 않아요. */
 (() => {
   const { $, esc, won, digits, sign, store, api, msg } = F;
   const BOOTH = 'roulette';
-  const DEF = { min: 5000, max: 50000, maxNum: 10000 };
-  let cfg = Object.assign({}, DEF, store.get('rl_cfg', {}));
+  const DEF = { min: 5000, max: 0 }; // max 0 = 제한 없음(지갑에 있는 만큼)
+  /* v2부터 최대 베팅 제한을 없앰. 예전에 패드에 저장해 둔 5만 원·숫자 1만 원 제한은 버리고 최소 베팅만 이어받아요 */
+  const saved = store.get('rl_cfg', {});
+  let cfg = { min: saved.min || DEF.min, max: saved.v === 2 ? (saved.max || 0) : DEF.max };
   const STEPS = ['카드 확인', '걸 곳', '걸 돈', '룰렛', '결과'];
   const ORDER = [0, 32, 15, 19, 4, 21, 2, 25, 17, 34, 6, 27, 13, 36, 11, 30, 8, 23, 10, 5, 24, 16, 33, 1, 20, 14, 31, 9, 22, 18, 29, 7, 28, 12, 35, 3, 26];
   const RED = new Set([1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32, 34, 36]);
@@ -24,7 +28,12 @@
   const pct = c => (c / 37 * 100).toFixed(1) + '%';
 
   function rand() { const a = new Uint32Array(1); crypto.getRandomValues(a); return a[0] / 4294967296; }
-  const spinResult = () => window.__rlNext != null ? window.__rlNext : Math.floor(rand() * 37); // __rlNext: 테스트용
+  /* 나올 칸 뽑기. 숫자 하나에 걸었으면 고른 숫자가 아닌 칸이 나올 때까지 다시 뽑아요 */
+  function spinResult(b) {
+    let n = window.__rlNext != null ? window.__rlNext : Math.floor(rand() * 37); // __rlNext: 테스트용
+    while (b.num && b.hit(n)) n = Math.floor(rand() * 37);
+    return n;
+  }
 
   let G = null, W = null, card = null;
   const render = h => { $('#rlBoard').innerHTML = h };
@@ -35,7 +44,7 @@
 
   /* 배당표 (펠트에 인쇄된 표) */
   const payPanel = () => `<aside class="panel"><h3>배당표</h3><p>맞히면 건 돈의 이만큼을 돌려받아요. 칸은 0부터 36까지 37개예요.</p>
-<ul class="odds"><li><span>빨강·검정 / 홀수·짝수</span><b>2배</b></li><li><span>1~12 · 13~24 · 25~36</span><b>3배</b></li><li><span>숫자 하나</span><b>36배</b></li><li><span>0이 나오면</span><b>숫자 0에 건 사람만 36배</b></li></ul></aside>`;
+<ul class="odds"><li><span>빨강·검정 / 홀수·짝수</span><b>2배</b></li><li><span>1~12 · 13~24 · 25~36</span><b>3배</b></li><li><span>숫자 하나</span><b>36배</b></li><li><span>0이 나오면</span><b>빨강·검정·홀짝·구역은 0배</b></li></ul></aside>`;
 
   /* 실제 룰렛 테이블 배치: 왼쪽 0, 숫자 3줄 × 12칸, 아래 구역과 바깥 칸 */
   function boardHtml(sel) {
@@ -129,7 +138,7 @@
     const paint = () => {
       document.querySelectorAll('#rlBoard .rc').forEach(c => { const on = c.dataset.bet === G.bet; c.classList.toggle('on', on); c.setAttribute('aria-pressed', on); });
       const b = G.bet && betOf(G.bet);
-      $('#rlPick').innerHTML = b ? `<b>${esc(b.name)}</b> · 맞힐 확률 ${b.cells}/37 (${pct(b.cells)}) · 맞히면 <b>${b.x}배</b>` : '아직 고르지 않았어요.';
+      $('#rlPick').innerHTML = b ? `<b>${esc(b.name)}</b>${b.num ? '' : ` · 맞힐 확률 ${b.cells}/37 (${pct(b.cells)})`} · 맞히면 <b>${b.x}배</b>` : '아직 고르지 않았어요.';
       if (b) $('#rlErr').innerHTML = '';
     };
     document.querySelectorAll('#rlBoard .rc').forEach(c => c.onclick = () => { G.bet = c.dataset.bet; paint(); });
@@ -141,19 +150,18 @@
   /* ---------- 3. 얼마를 걸까요? ---------- */
   function betScreen() {
     const b = betOf(G.bet);
-    const cap = b.num ? Math.min(cfg.max, cfg.maxNum) : cfg.max;
-    const max = Math.floor(Math.min(cap, W.balance) / 1000) * 1000;
+    const max = Math.floor(Math.min(cfg.max || Infinity, W.balance) / 1000) * 1000;
     let bet = 0;
     render(`<div class="toprow">${F.flow(STEPS, 2)}<span class="meta">${esc(W.nickname)} · ${esc(W.id)}번${F.playsTag(BOOTH, W.left)}</span></div><div class="stage"><div>
       <h2 class="title">얼마를 걸까요?</h2>
       ${F.betBox('rlBv', { min: cfg.min, max, balance: W.balance })}
-      <p class="note" id="rlBmsg">${won(cfg.min)}원부터 ${won(max)}원까지, 1,000원 단위로 걸 수 있어요.${b.num ? ` 숫자 하나에는 ${won(Math.min(cfg.max, cfg.maxNum))}원까지예요.` : ''}</p>
+      <p class="note" id="rlBmsg">${won(cfg.min)}원부터 ${won(max)}원까지, 1,000원 단위로 걸 수 있어요.</p>
       <div id="rlErr"></div>
       <div class="btns"><button class="btn primary" id="rlGo">이 금액으로 걸기</button><button class="btn ghost" id="rlBack">다시 고르기</button></div>
     </div>
     <aside class="panel rmine"><h3>고른 곳</h3>
       <div class="rchosen"><span class="rtoken ${b.num ? colorOf(+G.bet.slice(1)) : G.bet === 'red' ? 'red' : G.bet === 'black' ? 'black' : 'out'}">${b.num ? G.bet.slice(1) : ''}</span><b>${esc(b.name)}</b></div>
-      <ul class="odds"><li><span>맞힐 확률</span><b>${b.cells}/37 (${pct(b.cells)})</b></li><li><span>맞히면</span><b>${b.x}배</b></li><li><span>맞히면 받는 돈</span><b id="rlWin">-</b></li></ul></aside></div>`);
+      <ul class="odds">${b.num ? '' : `<li><span>맞힐 확률</span><b>${b.cells}/37 (${pct(b.cells)})</b></li>`}<li><span>맞히면</span><b>${b.x}배</b></li><li><span>맞히면 받는 돈</span><b id="rlWin">-</b></li></ul></aside></div>`);
     const go = $('#rlGo');
     const valid = () => bet >= cfg.min && bet <= max && bet % 1000 === 0;
     const set = v => { bet = v; const ok = valid(); if (ok) $('#rlErr').innerHTML = '';
@@ -180,7 +188,7 @@
         <div class="tside">
           <p class="tlab">고른 곳</p>
           <div class="rbig">${esc(b.name)}</div>
-          <p class="tpay">맞히면 <b>${won(G.amount * b.x)}원</b> · 확률 ${pct(b.cells)}</p>
+          <p class="tpay">맞히면 <b>${won(G.amount * b.x)}원</b>${b.num ? '' : ` · 확률 ${pct(b.cells)}`}</p>
           <div class="rout" id="rlOut" aria-live="polite"></div>
           <button class="btn primary sell" id="rlSpin">룰렛 돌리기</button>
           <p class="note" id="rlNote">버튼을 누르면 룰렛이 돌아가요.</p>
@@ -190,7 +198,7 @@
     btn.focus();
     btn.onclick = () => {
       btn.onclick = null; btn.disabled = true; btn.textContent = '돌아가는 중…';
-      const n = spinResult(); G.result = n;
+      const n = spinResult(b); G.result = n;
       const act = store.get('rl_active', {}); act.result = n; store.set('rl_active', act); // 돌리는 순간 결과 고정 (새로 고침으로 피할 수 없게)
       const i = ORDER.indexOf(n), jitter = (rand() - .5) * STEP * .6;
       const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -218,11 +226,11 @@
     const memo = `룰렛 · ${b.name} · ${n}`;
     const pages = [
       { h: '같은 기대값, 다른 위험', html: `<div class="scroll"><table class="compact"><thead><tr><th>건 곳</th><th>맞힐 확률</th><th>맞히면</th><th>평균</th></tr></thead><tbody>
-        <tr><td>빨강·검정·홀수·짝수</td><td>18/37</td><td>2배</td><td>0.973배</td></tr><tr><td>1~12 같은 구역</td><td>12/37</td><td>3배</td><td>0.973배</td></tr><tr><td>숫자 하나</td><td>1/37</td><td>36배</td><td>0.973배</td></tr></tbody></table></div>
-        <p>어디에 걸어도 평균적으로는 건 돈의 97.3%를 돌려받아요. 다른 건 <b>위험의 크기</b>예요. 확률이 낮을수록 크게 받지만, 대부분은 잃어요.</p><p>투자에서도 높은 수익을 노리면 높은 위험이 따라와요.</p>` },
-      { h: '하우스 엣지 2.7%', html: '<p>칸은 37개인데, 숫자 하나를 맞혀도 36배만 줘요. 0 칸 하나만큼 카지노가 유리해요.</p><p>그래서 많이 돌릴수록 카지노는 사람들이 건 돈의 약 2.7%를 벌어요. 0과 00이 있는 미국식 룰렛은 약 5.3%예요.</p>' },
+        <tr><td>빨강·검정·홀수·짝수</td><td>18/37</td><td>2배</td><td>0.973배</td></tr><tr><td>1~12 같은 구역</td><td>12/37</td><td>3배</td><td>0.973배</td></tr></tbody></table></div>
+        <p>두 곳 모두 평균적으로는 건 돈의 97.3%를 돌려받아요. 다른 건 <b>위험의 크기</b>예요. 확률이 낮을수록 크게 받지만, 대부분은 잃어요.</p><p>투자에서도 높은 수익을 노리면 높은 위험이 따라와요.</p>` },
+      { h: '하우스 엣지 2.7%', html: '<p>칸은 37개인데 빨강은 18칸뿐이고, 맞히면 2배만 줘요. 0 칸 하나만큼 카지노가 유리해요.</p><p>그래서 실제 유럽식 룰렛에서는 많이 돌릴수록 카지노가 사람들이 건 돈의 약 2.7%를 벌어요. 0과 00이 있는 미국식 룰렛은 약 5.3%예요.</p>' },
       { h: '도박사의 오류', html: `<p>${streak >= 2 ? `방금 ${COLOR_KO[c0]}이 ${streak}번 연속으로 나왔어요. 그래도` : '빨강이 여러 번 연속으로 나와도'} 다음에 반대 색이 나올 확률은 그대로예요(18/37). 룰렛은 앞의 결과를 기억하지 못해요.</p><p>1913년 몬테카를로 카지노에서는 검정이 26번 연속으로 나왔고, "이제는 빨강 차례"라며 돈을 건 사람들이 큰돈을 잃었어요. 카지노가 최근 나온 숫자를 보여 주는 것도 이런 착각을 부추기기 때문이에요.</p>` },
-      { h: '작은 확률을 크게 느끼는 마음', html: '<p>1/37처럼 아주 작은 확률은 실제보다 크게 느껴지기 쉬워요. 큰 상금 앞에서 "혹시 나도?" 하게 되는 거예요.</p><p>복권이 잘 팔리는 이유와 같아요. 행동경제학에서는 이것을 <b>확률 가중</b>이라고 해요.</p>' }];
+      { h: '작은 확률을 크게 느끼는 마음', html: '<p>아주 작은 확률은 실제보다 크게 느껴지기 쉬워요. 큰 상금 앞에서 "혹시 나도?" 하게 되는 거예요.</p><p>복권이 잘 팔리는 이유와 같아요. 행동경제학에서는 이것을 <b>확률 가중</b>이라고 해요.</p>' }];
     render(`<div class="toprow">${F.flow(STEPS, 4)}<span class="meta">${esc(W.nickname)} · ${esc(W.id)}번${F.playsTag(BOOTH, W.left)}</span></div>
     <div class="rgrid even">
       <div class="rmain">
@@ -259,15 +267,15 @@
     init() {},
     show() { paintBanner(); drawLog(); if (!G) intro(); },
     settings: {
-      fill(def) { const a = def ? DEF : cfg; $('#sRlMin').value = won(a.min); $('#sRlMax').value = won(a.max); $('#sRlNum').value = won(a.maxNum); },
+      fill(def) { const a = def ? DEF : cfg; $('#sRlMin').value = won(a.min); $('#sRlMax').value = a.max ? won(a.max) : '0'; },
       save() {
-        const mn = digits($('#sRlMin').value), mx = digits($('#sRlMax').value), nm = digits($('#sRlNum').value);
-        if (!mn || mx < mn) return '최대 베팅이 최소 베팅보다 커야 해요.';
-        if (!nm || nm < mn) return '숫자 하나 최대 베팅은 최소 베팅보다 커야 해요.';
-        cfg = { min: mn, max: mx, maxNum: nm }; store.set('rl_cfg', cfg); if (!G) intro();
+        const mn = digits($('#sRlMin').value), mx = digits($('#sRlMax').value) || 0;
+        if (!mn) return '최소 베팅을 적어 주세요.';
+        if (mx && mx < mn) return '최대 베팅이 최소 베팅보다 커야 해요. 제한을 없애려면 0을 적어 주세요.';
+        cfg = { v: 2, min: mn, max: mx }; store.set('rl_cfg', cfg); if (!G) intro();
         return '저장했어요. 다음 참가자부터 적용돼요.';
       }
     },
-    _test: { betOf, colorOf, ORDER }
+    _test: { betOf, colorOf, ORDER, spinResult }
   };
 })();
