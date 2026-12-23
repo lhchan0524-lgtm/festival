@@ -23,7 +23,7 @@ window.F = (() => {
 
   /* ---------- PIN ---------- */
   const getPin = () => store.get('fest_pin', '');
-  function setPin(pin, role) { store.set('fest_pin', pin); store.set('fest_role', role); state.role = role; paintPin(); }
+  function setPin(pin, role) { store.set('fest_pin', pin); store.set('fest_role', role); state.role = role; paintPin(); document.dispatchEvent(new Event('pinrole')); }
   function clearPin() { store.del('fest_pin'); store.del('fest_role'); state.role = null; paintPin(); }
   function paintPin() {
     const b = $('#pinBtn'); if (!b) return;

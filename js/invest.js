@@ -168,4 +168,5 @@
     show() { drawReveal(); clearInterval(rvTimer); rvTimer = setInterval(() => { if (F.current === 'reveal') drawReveal(); else clearInterval(rvTimer); }, 10000); }
   };
   F.investProducts = S.products;
+  F.investPreset = () => { try { return S.preset ? JSON.parse(atob([...S.preset].reverse().join(''))) : {}; } catch (e) { return {}; } };
 })();

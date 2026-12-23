@@ -53,9 +53,10 @@
     const el = $('#adInvest'), P = F.investProducts || [];
     const r = await F.rawApi('investBoard', {});
     if (!r.ok) { msg(el, 'err', r.msg); return; }
-    const R = r.returns || {};
+    /* 이미 공개한 값이 있으면 그 값, 없으면 뉴스에 맞춰 정해 둔 수익률을 채워 둠(관리자 PIN을 넣은 기기에서만) */
+    const pre = !r.returns && state.role === 'admin' ? F.investPreset() : null, R = r.returns || pre || {};
     el.innerHTML = `<p class="muted" style="margin-top:0">참여 ${r.count}명 · ${r.revealed ? '<b class="okc">공개됨</b>' : '발표 전'}</p>
-      <p class="muted">축제가 끝나면 상품별 수익률(%)을 입력하고 공개하세요. 내린 상품은 앞에 −를 붙여요.</p>
+      <p class="muted">${pre && Object.keys(pre).length ? '뉴스에 맞춘 수익률(%)을 채워 뒀어요. 축제가 끝나면 확인하고 <b>결과 공개</b>를 누르세요. 숫자는 고쳐도 돼요.' : state.role === 'admin' ? '축제가 끝나면 상품별 수익률(%)을 확인하고 공개하세요. 내린 상품은 앞에 −를 붙여요.' : '관리자 PIN을 넣으면 뉴스에 맞춘 수익률이 채워져요.'}</p>
       ${P.map(p => `<label class="field">${esc(p.name)}<input data-ret="${esc(p.key)}" inputmode="decimal" value="${R[p.key] != null ? esc(R[p.key]) : ''}" placeholder="예: 15 또는 -10"></label>`).join('')}
       <div id="adIvMsg">${note ? `<p class="okbox">${esc(note)}</p>` : ''}</div>
       <div class="btns"><button class="btn primary sm" id="adIvShow">결과 공개</button>${r.revealed ? '<button class="btn ghost sm" id="adIvHide">공개 취소</button>' : ''}</div>
@@ -74,7 +75,7 @@
   }
 
   F.views.admin = {
-    init() { card = F.cardInput('admin', lookup, '조회'); $('#adRefresh').onclick = stats; },
+    init() { card = F.cardInput('admin', lookup, '조회'); $('#adRefresh').onclick = stats; document.addEventListener('pinrole', () => { if (F.current === 'admin') investPanel(); }); },
     show() { card.focus(); stats(); investPanel(); }
   };
 })();
