@@ -6,10 +6,10 @@
 (() => {
   const { $, esc, won, digits, sign, store, api, msg } = F;
   const BOOTH = 'roulette';
-  const DEF = { min: 5000, max: 0 }; // max 0 = 제한 없음(지갑에 있는 만큼)
-  /* v2부터 최대 베팅 제한을 없앰. 예전에 패드에 저장해 둔 5만 원·숫자 1만 원 제한은 버리고 최소 베팅만 이어받아요 */
+  const DEF = { min: 5000, max: 50000 }; // 어디에 걸든 최대 5만 원. 설정에서 0으로 두면 제한 없음
+  /* v3: 최대 5만 원으로 통일(숫자 하나도 같음). 이전 버전에서 패드에 저장된 최대값은 버리고 최소 베팅만 이어받아요 */
   const saved = store.get('rl_cfg', {});
-  let cfg = { min: saved.min || DEF.min, max: saved.v === 2 ? (saved.max || 0) : DEF.max };
+  let cfg = { min: saved.min || DEF.min, max: saved.v === 3 ? saved.max : DEF.max };
   const STEPS = ['카드 확인', '걸 곳', '걸 돈', '룰렛', '결과'];
   const ORDER = [0, 32, 15, 19, 4, 21, 2, 25, 17, 34, 6, 27, 13, 36, 11, 30, 8, 23, 10, 5, 24, 16, 33, 1, 20, 14, 31, 9, 22, 18, 29, 7, 28, 12, 35, 3, 26];
   const RED = new Set([1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32, 34, 36]);
@@ -272,7 +272,7 @@
         const mn = digits($('#sRlMin').value), mx = digits($('#sRlMax').value) || 0;
         if (!mn) return '최소 베팅을 적어 주세요.';
         if (mx && mx < mn) return '최대 베팅이 최소 베팅보다 커야 해요. 제한을 없애려면 0을 적어 주세요.';
-        cfg = { v: 2, min: mn, max: mx }; store.set('rl_cfg', cfg); if (!G) intro();
+        cfg = { v: 3, min: mn, max: mx }; store.set('rl_cfg', cfg); if (!G) intro();
         return '저장했어요. 다음 참가자부터 적용돼요.';
       }
     },
