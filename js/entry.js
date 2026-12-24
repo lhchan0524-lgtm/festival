@@ -4,9 +4,17 @@
   let card = null;
   const curId = () => F.cleanId(card.input.value);
 
-  function paintLog() {
+  /* 목록 지우기: 이 기기에 남은 메모만 비워요. 구글 시트의 지갑은 그대로. 실수 방지로 3초 안에 두 번 눌러야 지워져요 */
+  let armT = 0;
+  function disarm() { clearTimeout(armT); armT = 0; $('#enLogDel').textContent = '목록 지우기'; }
+  function clearLog() {
+    if (!armT) { $('#enLogDel').textContent = '한 번 더 누르면 지워요'; armT = setTimeout(disarm, 3000); return; }
+    store.del('entry_log'); paintLog('목록을 비웠어요. 만든 지갑은 그대로 있어요.');
+  }
+  function paintLog(emptyMsg) {
     const log = store.get('entry_log', []);
-    $('#enLog').innerHTML = log.length ? log.slice(0, 40).map(x => `<li><span class="n">${esc(x.id)}번 · ${esc(x.nick)}</span><span class="s">${fmtTime(x.t)}</span></li>`).join('') : '<li class="muted" style="display:block">아직 만든 지갑이 없어요.</li>';
+    disarm(); $('#enLogDel').classList.toggle('hide', !log.length);
+    $('#enLog').innerHTML = log.length ? log.slice(0, 40).map(x => `<li><span class="n">${esc(x.id)}번 · ${esc(x.nick)}</span><span class="s">${fmtTime(x.t)}</span></li>`).join('') : `<li class="muted" style="display:block">${emptyMsg || '아직 만든 지갑이 없어요.'}</li>`;
   }
   async function stats() {
     $('#enStats').innerHTML = '<div><small>불러오는 중</small><b>…</b></div>';
@@ -36,6 +44,7 @@
       $('#enNick').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); issue(); } });
       $('#enGo').onclick = issue;
       $('#enRefresh').onclick = stats;
+      $('#enLogDel').onclick = clearLog;
     },
     show() { paintLog(); stats(); card.focus(); }
   };
